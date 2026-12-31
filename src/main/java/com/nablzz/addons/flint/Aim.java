@@ -13,6 +13,8 @@ final class Aim {
     private final SmoothTurn turn = new SmoothTurn();
     private float yaw, pitch;
     private double maxSpeed, stiffness = 1;
+    /** Straight to the point at full speed, without easing. */
+    private boolean direct;
     private boolean active;
     private long lastNs;
 
@@ -25,7 +27,8 @@ final class Aim {
 
     void lookAt(LocalPlayer p, Vec3 point) {
         Vec3 d = point.subtract(p.getEyePosition());
-        look((float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))), Config.mineTurnSpeed, Config.instantMining ? 4 : Config.quickMining ? 1.5 : 1);
+        look((float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))), Config.mineTurnSpeed, Config.quickMining ? 1.5 : 1);
+        direct = Config.instantMining;
     }
 
     /** Lazier than aiming: for looking where we walk. */
@@ -38,6 +41,7 @@ final class Aim {
         this.pitch = Math.clamp(pitch, -88f, 88f);
         this.maxSpeed = maxSpeed;
         this.stiffness = stiffness;
+        direct = false;
         active = true;
     }
 
@@ -46,7 +50,14 @@ final class Aim {
         long now = Time.nanos();
         double dt = lastNs == 0 ? 0.016 : (now - lastNs) / 1e9;
         lastNs = now;
-        var s = turn.frame(Mth.wrapDegrees(yaw - p.getYRot()), pitch - p.getXRot(), dt, maxSpeed, stiffness);
+        double dYaw = Mth.wrapDegrees(yaw - p.getYRot()), dPitch = pitch - p.getXRot();
+        if (direct) {
+            double part = Math.min(1, maxSpeed * Math.min(dt, 0.06) / Math.max(1e-6, Math.hypot(dYaw, dPitch)));
+            turn.reset();
+            p.turn(dYaw * part / UNIT, dPitch * part / UNIT);
+            return;
+        }
+        var s = turn.frame(dYaw, dPitch, dt, maxSpeed, stiffness);
         p.turn(s.yaw() / UNIT, s.pitch() / UNIT);
     }
 }

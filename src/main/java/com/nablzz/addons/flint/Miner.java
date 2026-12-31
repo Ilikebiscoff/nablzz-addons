@@ -15,10 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Mines gravel by looking at it: picks a visible block, turns to it, and holds the attack key while the crosshair is
@@ -34,8 +32,11 @@ final class Miner {
 
     private final Aim aim;
     private final Map<Pos, Long> skip = new HashMap<>();
-    /** Blocks that were gravel around the last target, to see how many went when it broke. */
-    private Set<Pos> around = new HashSet<>();
+    /** Gravel in a box around where we stood a moment ago, to see how much of it went. */
+    private BlockPos boxAt;
+    private int boxGravel;
+    private long boxSince;
+    private static final int BOX = 6;
     private final Mined mined = new Mined();
     /** The crosshair was on the target with the button down in the last tick: with instant mining that is enough. */
     private boolean hitTarget;
@@ -60,7 +61,7 @@ final class Miner {
 
     void reset() {
         target = null;
-        around = new HashSet<>();
+        boxAt = null;
         mined.clear();
         hitTarget = false;
         skip.clear();
@@ -95,7 +96,8 @@ final class Miner {
     /** One tick. Returns true while there is gravel to look at. */
     boolean tick(Minecraft mc, LocalPlayer p, WorldView.Grid g, long now) {
         skip.values().removeIf(t -> now - t > SKIP_MS);
-        blocks += mined.settle(q -> gravel(mc, q), now);
+        mined.settle(q -> gravel(mc, q), now);
+        count(mc, p, now);
         if (target != null) check(mc, p, now);
         if (target == null) pick(mc, p, g, now);
         if (target == null) {
@@ -151,9 +153,6 @@ final class Miner {
         if (!gravel(mc, target)) {
             if (digSince != 0) {
                 targets++;
-                blocks++;
-                around.remove(target);
-                mined.broke(target, around, now);
                 breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
                 pauseLeft = Config.quickMining && !instant ? PAUSE : 0; // the game does not wait after an instant break
                 became = mc.level.getBlockState(new BlockPos(target.x(), target.y(), target.z())).getBlock().getName().getString();
@@ -161,7 +160,7 @@ final class Miner {
             target = null;
         } else if (hit && instant) {
             targets++;
-            mined.hit(target, around, now);
+            if (!gravel(mc, target.offset(0, 1, 0))) mined.hit(target, now);
             skip.put(target, now - SKIP_MS + Mined.WAIT_MS + 100); // if it is still there then, it is mined again
             breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
             target = null;
@@ -213,7 +212,6 @@ final class Miner {
             since = now;
             digSince = 0;
             hitTarget = false;
-            around = surroundings(mc, b);
         }
         if (list.size() > CHECKS) inReach += (list.size() - CHECKS) / 2; // a fair guess for the ones not checked
     }
@@ -222,12 +220,19 @@ final class Miner {
         return b.y() < p.blockPosition().getY() && Math.abs(b.x() + 0.5 - p.getX()) < 0.9 && Math.abs(b.z() + 0.5 - p.getZ()) < 0.9;
     }
 
-    private static Set<Pos> surroundings(Minecraft mc, Pos b) {
-        Set<Pos> out = new HashSet<>();
-        for (int x = -2; x <= 2; x++)
-            for (int y = -2; y <= 2; y++)
-                for (int z = -2; z <= 2; z++) if (gravel(mc, b.offset(x, y, z))) out.add(b.offset(x, y, z));
-        return out;
+    private void count(Minecraft mc, LocalPlayer p, long now) {
+        if (boxAt != null && now - boxSince < 500) return;
+        if (boxAt != null) blocks += mined.mined(boxGravel, gravelAround(mc, boxAt));
+        boxAt = p.blockPosition().immutable();
+        boxGravel = gravelAround(mc, boxAt);
+        boxSince = now;
+    }
+
+    private static int gravelAround(Minecraft mc, BlockPos at) {
+        int n = 0;
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-BOX, -BOX, -BOX), at.offset(BOX, BOX, BOX)))
+            if (mc.level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.GRAVEL)) n++;
+        return n;
     }
 
     private static boolean visible(Minecraft mc, LocalPlayer p, Pos b, Vec3 at) {

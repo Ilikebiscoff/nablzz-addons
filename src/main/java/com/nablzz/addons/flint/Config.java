@@ -29,7 +29,7 @@ public final class Config {
     public static boolean instantMining = true;
     public static double reach = 4.2;
     /** Camera speed while mining; {@link #turnSpeed} is the one for walking. */
-    public static double mineTurnSpeed = 900;
+    public static double mineTurnSpeed = 1500;
     public static double turnSpeed = 260;
 
     // stats

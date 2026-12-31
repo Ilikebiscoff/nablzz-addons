@@ -38,10 +38,10 @@ final class MineTest {
         Config.instantMining = false;
         double fast = Config.mineTurnSpeed;
         Config.mineTurnSpeed = 260; // as it was in 3.1.1
-        double before = mine(c, w);
+        double before = mine(c, w, check);
         Config.mineTurnSpeed = fast;
         Config.instantMining = true;
-        double now = mine(c, w);
+        double now = mine(c, w, check);
         Time.nanos = nanos;
         System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining");
         check.accept(now > 160, "the flint macro mines at least 8 blocks a second");
@@ -50,7 +50,7 @@ final class MineTest {
         w.getServer().runCommand("gamemode creative @a");
     }
 
-    private static double mine(ClientGameTestContext c, TestSingleplayerContext w) {
+    private static double mine(ClientGameTestContext c, TestSingleplayerContext w, BiConsumer<Boolean, String> check) {
         w.getServer().runCommand("fill -245 60 -332 -205 70 -292 minecraft:air");
         w.getServer().runCommand("fill -245 59 -332 -205 59 -292 minecraft:stone");
         w.getServer().runCommand("fill -243 60 -330 -207 62 -294 minecraft:gravel");
@@ -69,7 +69,9 @@ final class MineTest {
         c.runOnClient(f::stop);
         c.waitTicks(20);
         int gone = full - gravel(c);
-        System.out.println("[NABLZZ]   flint: " + gone + " blocks are gone, it counted " + (c.computeOnClient(mc -> f.sessionCounters().get("Gravel")) - from));
+        double counted = c.computeOnClient(mc -> f.sessionCounters().get("Gravel")) - from;
+        System.out.println("[NABLZZ]   flint: " + gone + " blocks are gone, it counted " + counted);
+        check.accept(Math.abs(counted - gone) < gone * 0.15, "the flint counter is right");
         return gone;
     }
 
