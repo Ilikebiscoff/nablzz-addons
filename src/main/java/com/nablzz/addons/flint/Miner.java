@@ -1,5 +1,6 @@
 package com.nablzz.addons.flint;
 
+import com.nablzz.addons.flint.logic.Mined;
 import com.nablzz.addons.flint.logic.Spread;
 import com.nablzz.addons.flint.logic.TargetScore;
 import com.nablzz.addons.flint.path.Pos;
@@ -35,9 +36,9 @@ final class Miner {
     private final Map<Pos, Long> skip = new HashMap<>();
     /** Blocks that were gravel around the last target, to see how many went when it broke. */
     private Set<Pos> around = new HashSet<>();
-    /** Broken targets whose neighbours are counted a moment later, when the server has sent them. */
-    private record Broken(Set<Pos> around, long at) {}
-    private final java.util.ArrayDeque<Broken> broken = new java.util.ArrayDeque<>();
+    private final Mined mined = new Mined();
+    /** The crosshair was on the target with the button down in the last tick: with instant mining that is enough. */
+    private boolean hitTarget;
     private Pos target;
     private Vec3 point;
     private long since, digSince;
@@ -60,7 +61,8 @@ final class Miner {
     void reset() {
         target = null;
         around = new HashSet<>();
-        broken.clear();
+        mined.clear();
+        hitTarget = false;
         skip.clear();
         inReach = pauseLeft = 0;
     }
@@ -93,14 +95,7 @@ final class Miner {
     /** One tick. Returns true while there is gravel to look at. */
     boolean tick(Minecraft mc, LocalPlayer p, WorldView.Grid g, long now) {
         skip.values().removeIf(t -> now - t > SKIP_MS);
-        while (!broken.isEmpty() && now - broken.peek().at > 300) {
-            for (Pos q : broken.poll().around) {
-                if (gravel(mc, q)) continue;
-                blocks++;
-                for (Broken later : broken) later.around.remove(q); // counted once
-                around.remove(q);
-            }
-        }
+        blocks += mined.settle(q -> gravel(mc, q), now);
         if (target != null) check(mc, p, now);
         if (target == null) pick(mc, p, g, now);
         if (target == null) {
@@ -121,11 +116,13 @@ final class Miner {
         if (dig) digging++;
         else turning++;
         Keys.attack(mc.options, dig || hold);
+        hitTarget = dig && target.equals(pos(((BlockHitResult) ahead).getBlockPos()));
         return true;
     }
 
     void stop(Minecraft mc) {
         target = null;
+        hitTarget = false;
         Keys.attack(mc.options, false);
     }
 
@@ -135,21 +132,38 @@ final class Miner {
         return b.getX() == target.x() && b.getY() == target.y() && b.getZ() == target.z() || b.getY() >= p.blockPosition().getY();
     }
 
+    /** One hit is taken as enough, unless the blocks turn out to stay. */
+    boolean instant(long now) {
+        return Config.instantMining && mined.instantWorks(now);
+    }
+
+    private static Pos pos(BlockPos b) {
+        return new Pos(b.getX(), b.getY(), b.getZ());
+    }
+
     private static boolean gravel(Minecraft mc, Pos b) {
         return mc.level.getBlockState(new BlockPos(b.x(), b.y(), b.z())).is(net.minecraft.world.level.block.Blocks.GRAVEL);
     }
 
     private void check(Minecraft mc, LocalPlayer p, long now) {
+        boolean hit = hitTarget, instant = instant(now);
+        hitTarget = false;
         if (!gravel(mc, target)) {
             if (digSince != 0) {
                 targets++;
                 blocks++;
                 around.remove(target);
-                broken.add(new Broken(around, now));
+                mined.broke(around, now);
                 breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
-                pauseLeft = Config.quickMining ? PAUSE : 0;
+                pauseLeft = Config.quickMining && !instant ? PAUSE : 0; // the game does not wait after an instant break
                 became = mc.level.getBlockState(new BlockPos(target.x(), target.y(), target.z())).getBlock().getName().getString();
             }
+            target = null;
+        } else if (hit && instant) {
+            targets++;
+            mined.hit(target, around, now);
+            skip.put(target, now - SKIP_MS + Mined.WAIT_MS + 100); // if it is still there then, it is mined again
+            breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
             target = null;
         } else if (now - (digSince != 0 ? digSince : since) > GIVE_UP_MS) {
             skip.put(target, now);
@@ -198,6 +212,7 @@ final class Miner {
             point = at;
             since = now;
             digSince = 0;
+            hitTarget = false;
             around = surroundings(mc, b);
         }
         if (list.size() > CHECKS) inReach += (list.size() - CHECKS) / 2; // a fair guess for the ones not checked

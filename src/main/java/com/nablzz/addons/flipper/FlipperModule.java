@@ -352,7 +352,12 @@ public final class FlipperModule implements Feature {
                 : name(selected) + "  (" + selected + ")", Ui.TEXT);
         ui.info("Favourite", "Starred items are listed in the Favourites tab and marked with * everywhere.", () -> selected != null && Favorites.has(selected) ? "yes" : "no", Ui.WARN);
         ui.button("Favourite on / off", "Stars or un-stars this item.", "Toggle", true, () -> {
-            if (selected != null) Favorites.toggle(selected);
+            if (selected == null) {
+                ui.flash("Click an item in one of the lists first.");
+                return;
+            }
+            Favorites.toggle(selected);
+            ui.flash(Favorites.has(selected) ? "Added to your favourites." : "Removed from your favourites.");
         });
         ui.choice("Graph range", "How far back the price graph goes (prices are recorded every 5 minutes while the game is open).", new String[]{"1 hour", "6 hours", "24 hours", "3 days"}, () -> chartRange, i -> chartRange = i);
         ui.canvas(() -> sel() == null ? 30 : 132, (g, x, y, w, h, mx, my) -> {
@@ -381,8 +386,8 @@ public final class FlipperModule implements Feature {
         ui.islider("Minimum weekly volume of ingredients", "Every bought ingredient must trade at least this much per week. 0 = do not check.", 0, 200_000, () -> o.minIngredientVolume, v -> o.minIngredientVolume = v, "");
         ui.dslider("Maximum cost of one craft", "Your capital limit.", 10_000, 500_000_000, 10_000, () -> o.maxCost, v -> o.maxCost = (long) v, "%.0f");
         ui.dslider("Minimum profit", "Crafts and flips that earn less than this are left out.", 0, 1_000_000, 500, () -> o.minProfit, v -> o.minProfit = (long) v, "%.0f");
-        ui.dslider("Minimum margin", "Profit divided by cost.", 0, 2, 0.01, () -> o.minMargin * 100, v -> o.minMargin = v / 100, "%.0f %%");
-        ui.dslider("Maximum spread", "Items whose instant-sell price is more than this below the sell offer are a thin market.", 0.1, 1.0, 0.05, () -> o.maxSpread * 100, v -> o.maxSpread = v / 100, "%.0f %%");
+        ui.dslider("Minimum margin", "Profit divided by cost.", 0, 100, 1, () -> o.minMargin * 100, v -> o.minMargin = v / 100, "%.0f %%");
+        ui.dslider("Maximum spread", "Items whose instant-sell price is more than this below the sell offer are a thin market.", 10, 100, 5, () -> o.maxSpread * 100, v -> o.maxSpread = v / 100, "%.0f %%");
         ui.toggle("Craft ingredients yourself when cheaper", "An ingredient that is cheaper to craft than to buy is crafted (two levels deep).", () -> o.craftIngredients, v -> o.craftIngredients = v);
         ui.toggle("Show filtered crafts", "Also list crafts that were left out (low volume, below minimum ...), dimmed at the end.", () -> showFlagged, v -> showFlagged = v);
         ui.section("Speed and warnings");
@@ -393,7 +398,10 @@ public final class FlipperModule implements Feature {
         ui.islider("Rows per table", "How many lines the ranked tables show.", 5, 60, () -> o.topN, v -> o.topN = v, "");
         ui.section("Recipes");
         ui.info("Recipes", "Where the recipes come from and how many there are.", () -> Recipes.count() + "  |  " + RecipeSource.message(), Ui.TEXT);
-        ui.button("Download recipes again", "Gets the newest recipes from the NotEnoughUpdates repo (they are refreshed weekly by themselves).", "Download", false, RecipeSource::refreshNow);
+        ui.button("Download recipes again", "Gets the newest recipes from the NotEnoughUpdates repo (they are refreshed weekly by themselves).", "Download", false, () -> {
+            RecipeSource.refreshNow();
+            ui.flash("Downloading the recipes. The line above shows when they are here.");
+        });
         ui.note("Recipes are the crafting-table recipes of the NotEnoughUpdates item repo. Forge, NPC and other non-crafting ways are not included yet.");
     }
 

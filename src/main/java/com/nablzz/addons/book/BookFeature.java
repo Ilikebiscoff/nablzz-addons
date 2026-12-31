@@ -263,7 +263,10 @@ public final class BookFeature implements Feature {
         });
         ui.nums("Stop after", "Stops after this many books are made. 0 = go on until the input chest is empty.", new String[]{"runs"},
                 new java.util.function.IntSupplier[]{() -> runLimit}, new java.util.function.IntConsumer[]{v -> runLimit = Math.max(0, v)});
-        ui.button("Pause", "Pauses or resumes. The same as the HOME key.", "Pause / resume", false, Macro::togglePause);
+        ui.button("Pause", "Pauses or resumes. The same as the HOME key.", "Pause / resume", false, () -> {
+            if (Macro.running()) Macro.togglePause();
+            else ui.flash("The Book Combiner is not running.");
+        });
 
         ui.section("Profit per run");
         ui.info("Prices", "Where the profit comes from.", () -> priceState() + (c.useOrders ? "orders" : "instant") + ", -" + c.taxPct + "% tax");

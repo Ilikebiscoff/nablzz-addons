@@ -521,6 +521,7 @@ public final class Macro {
         // blocks to mine from here before moving on, counting what the spread takes along
         double left = miner.inReach() / Spread.blocksPerBreak(Config.spread);
         double limit = !digging ? 1 : left > 9 ? 0 : left > 4 ? 0.35 : left > 1.5 ? 0.6 : 0.85;
+        if (digging && miner.instant(now)) limit = left > 12 ? 0.3 : left > 5 ? 0.7 : 1; // they are gone in a moment
         status = digging ? (limit == 0 ? "Mining" : "Mining and walking") : "Walking to gravel";
         move(mc, p, g, others, !digging, limit, now);
     }

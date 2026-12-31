@@ -25,7 +25,11 @@ public final class Config {
     public static boolean anyTool = false;
     public static boolean mineWhileWalking = true;
     public static boolean quickMining = true;
+    /** Gravel breaks with one hit: go to the next block without waiting for it. */
+    public static boolean instantMining = true;
     public static double reach = 4.2;
+    /** Camera speed while mining; {@link #turnSpeed} is the one for walking. */
+    public static double mineTurnSpeed = 900;
     public static double turnSpeed = 260;
 
     // stats

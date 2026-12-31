@@ -359,6 +359,10 @@ public class NablzzScreen extends Screen {
     }
 
     private void toggleFeature(Feature f) {
+        press(f.isRunning() ? f.name() + " stopped." : "", () -> toggle(f));
+    }
+
+    private void toggle(Feature f) {
         Minecraft mc = Minecraft.getInstance();
         if (f.isRunning()) {
             f.stop(mc);
@@ -367,7 +371,7 @@ public class NablzzScreen extends Screen {
             f.start(mc);
             if (f.isRunning()) {
                 if (!Features.isVisual(f)) onClose(); // the macro pauses while a screen is open
-            } else flash("Could not start - see the chat for why.");
+            } else if (!flashing()) flash("Could not start " + f.name() + ".");
         }
     }
 
@@ -421,7 +425,7 @@ public class NablzzScreen extends Screen {
 
         // hint bar
         Ui.fill(g, vx, wy + wh - HINT_H - 4, vw, 1, Ui.LINE);
-        boolean flashing = System.currentTimeMillis() < flashUntil;
+        boolean flashing = flashing();
         String bar = flashing ? flashText : hint;
         if (Ui.tw(bar) <= vw) {
             Ui.text(g, bar, vx, wy + wh - HINT_H + 1, flashing ? Ui.WARN : Ui.MUTED);
@@ -1071,6 +1075,28 @@ public class NablzzScreen extends Screen {
         flashUntil = System.currentTimeMillis() + 4000;
     }
 
+    private boolean flashing() {
+        return System.currentTimeMillis() < flashUntil;
+    }
+
+    /** Chat is hidden behind this screen, so what the mod says there is also shown in the bar at the bottom. */
+    public static void said(String s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.gui != null && mc.gui.screen() instanceof NablzzScreen now) now.flash(s.replaceAll("§.", ""));
+    }
+
+    /** Runs what a button does. Every press is answered in the bar at the bottom, and a failing one does not crash the game. */
+    private void press(String done, Runnable action) {
+        flashUntil = 0;
+        try {
+            action.run();
+            if (!flashing() && !done.isEmpty()) flash(done);
+        } catch (RuntimeException e) {
+            Report.event("[Nablzz] a button failed: " + done + " " + e);
+            flash("That did not work: " + e + ". Please send /nablzz report.");
+        }
+    }
+
     private void blur() {
         if (focus != null) {
             focus.focused = false;
@@ -1084,6 +1110,92 @@ public class NablzzScreen extends Screen {
             dirty = false;
             saveAll();
         }
+    }
+
+    // ===================================================================================================
+    // for the client test: where every control is and what it is set to
+    // ===================================================================================================
+
+    /** One thing on a page that can be pressed. {@code kind} is the name of its row class without "Row". */
+    public record Control(int module, int tab, int section, int row, String kind, String name) {}
+
+    public List<Control> controls() {
+        List<Control> out = new ArrayList<>();
+        for (int m = 1; m < modules.size(); m++) {
+            Module md = modules.get(m);
+            for (int t = 0; t < md.tabs.size(); t++) {
+                Tab tab = md.tabs.get(t);
+                for (int s = 0; s < tab.sections.size(); s++) {
+                    Section sec = tab.sections.get(s);
+                    for (int r = 0; r < sec.rows.size(); r++) {
+                        Row row = sec.rows.get(r);
+                        if (row.spot(0) == null) continue;
+                        out.add(new Control(m, t, s, r, row.getClass().getSimpleName().replace("Row", ""),
+                                md.name + " > " + tab.name + " > " + sec.title + " > " + row.label));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private Row row(Control c) {
+        return modules.get(c.module).tabs.get(c.tab).sections.get(c.section).rows.get(c.row);
+    }
+
+    /** Opens the page of a control and scrolls to it, like a search result. */
+    public void show(Control c) {
+        Module md = modules.get(c.module);
+        jump(new Found(md, c.tab, md.tabs.get(c.tab).sections.get(c.section), row(c)));
+    }
+
+    /** Where to click a control: {@code f} from 0 to 1 is how far along a slider or which part of the others. */
+    public int[] spot(Control c, double f) {
+        return row(c).spot(f);
+    }
+
+    public String value(Control c) {
+        return row(c).value();
+    }
+
+    public String message() {
+        return flashing() ? flashText : "";
+    }
+
+    public int pages() {
+        return modules.size();
+    }
+
+    public int page() {
+        return module;
+    }
+
+    public int tabs() {
+        return mod().tabs.size();
+    }
+
+    public int tab() {
+        return mod().tab;
+    }
+
+    public int[] pageSpot(int i) {
+        int y = (int) (wy + 48 + i * 27 - sideScroll) + 12;
+        return new int[]{wx + 40, y};
+    }
+
+    public int[] tabSpot(int i) {
+        return new int[]{navX(i) + 4, wy + 18};
+    }
+
+    public int[] searchSpot() {
+        return new int[]{search.x + 30, search.y + 8};
+    }
+
+    /** The middle of everything that can be clicked on the start page, in the order it was drawn. */
+    public List<int[]> homeSpots() {
+        List<int[]> out = new ArrayList<>();
+        for (Hit h : hits) out.add(new int[]{h.x + h.w / 2, h.y + h.h / 2});
+        return out;
     }
 
     // ===================================================================================================
@@ -1172,6 +1284,15 @@ public class NablzzScreen extends Screen {
             return false;
         }
 
+        /** Where a click does something, or null when there is no such place. */
+        int[] spot(double f) {
+            return null;
+        }
+
+        String value() {
+            return "";
+        }
+
         void drawLabel(GuiGraphicsExtractor g) {
             Ui.text(g, label, x, y + 7, Ui.TEXT);
         }
@@ -1186,6 +1307,16 @@ public class NablzzScreen extends Screen {
             super(label, hint);
             this.get = get;
             this.set = set;
+        }
+
+        @Override
+        int[] spot(double f) {
+            return new int[]{x + w - 15, y + 11};
+        }
+
+        @Override
+        String value() {
+            return "" + get.getAsBoolean();
         }
 
         @Override
@@ -1233,6 +1364,16 @@ public class NablzzScreen extends Screen {
 
         int trackX() {
             return x + w - trackW();
+        }
+
+        @Override
+        int[] spot(double f) {
+            return new int[]{trackX() + 4 + (int) Math.round(f * (trackW() - 8)), y + 11};
+        }
+
+        @Override
+        String value() {
+            return "" + (get.getAsDouble() - min) / (max - min);
         }
 
         @Override
@@ -1286,6 +1427,16 @@ public class NablzzScreen extends Screen {
         }
 
         @Override
+        int[] spot(double f) {
+            return new int[]{field.x + field.w / 2, y + 11};
+        }
+
+        @Override
+        String value() {
+            return field.get.get();
+        }
+
+        @Override
         void draw(GuiGraphicsExtractor g, int mx, int my, boolean hovered) {
             drawLabel(g);
             field.x = x + w - field.w;
@@ -1320,6 +1471,16 @@ public class NablzzScreen extends Screen {
             super(label, hint);
             this.captions = captions;
             this.fields = fields;
+        }
+
+        @Override
+        int[] spot(double f) {
+            return new int[]{fields[(int) (f * (fields.length - 1))].x + 20, y + 11};
+        }
+
+        @Override
+        String value() {
+            return fields[0].get.get() + " " + fields[fields.length - 1].get.get();
         }
 
         @Override
@@ -1379,6 +1540,16 @@ public class NablzzScreen extends Screen {
         }
 
         @Override
+        int[] spot(double f) {
+            return new int[]{f < 0.5 ? x + w - bw() + 6 : x + w - 8, y + 11};
+        }
+
+        @Override
+        String value() {
+            return Math.floorMod(get.getAsInt(), options.length) + "/" + options.length;
+        }
+
+        @Override
         void draw(GuiGraphicsExtractor g, int mx, int my, boolean hovered) {
             drawLabel(g);
             int bw = bw(), bx = x + w - bw, by = y + 3;
@@ -1423,6 +1594,16 @@ public class NablzzScreen extends Screen {
         }
 
         @Override
+        int[] spot(double f) {
+            return new int[]{x + w - bw() / 2, y + 11};
+        }
+
+        @Override
+        String value() {
+            return buttonText();
+        }
+
+        @Override
         void draw(GuiGraphicsExtractor g, int mx, int my, boolean hovered) {
             drawLabel(g);
             int bw = bw(), bx = x + w - bw, by = y + 3;
@@ -1434,7 +1615,7 @@ public class NablzzScreen extends Screen {
         }
 
         void activate() {
-            action.run();
+            press((label.isEmpty() ? text : label) + ": done.", action);
         }
 
         @Override
@@ -1464,9 +1645,10 @@ public class NablzzScreen extends Screen {
             long now = System.currentTimeMillis();
             if (now - armedAt < 3000) {
                 armedAt = 0;
-                real.run();
+                press(label + ": done.", real);
             } else {
                 armedAt = now;
+                flash("Click again within 3 seconds to confirm.");
             }
         }
     }
@@ -1770,6 +1952,16 @@ public class NablzzScreen extends Screen {
         }
 
         @Override
+        int[] spot(double f) {
+            return new int[]{x + w - 48, y + 20};
+        }
+
+        @Override
+        String value() {
+            return "" + owner.running.getAsBoolean();
+        }
+
+        @Override
         boolean hoverable() {
             return false;
         }
@@ -1852,6 +2044,16 @@ public class NablzzScreen extends Screen {
         }
 
         @Override
+        int[] spot(double f) {
+            return new int[]{f < 0.5 ? field.x + field.w / 2 : x + w - bw() / 2, y + 11};
+        }
+
+        @Override
+        String value() {
+            return buf;
+        }
+
+        @Override
         void draw(GuiGraphicsExtractor g, int mx, int my, boolean hovered) {
             drawLabel(g);
             int bw = bw(), bx = x + w - bw, by = y + 3;
@@ -1865,7 +2067,8 @@ public class NablzzScreen extends Screen {
         }
 
         private void submit() {
-            action.accept(buf.trim());
+            String v = buf.trim();
+            press(v.isEmpty() ? "Type a name first." : label + ": " + v + ".", () -> action.accept(v));
             buf = "";
             field.text = "";
             field.caret = 0;

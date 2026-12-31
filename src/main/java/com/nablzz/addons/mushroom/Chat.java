@@ -8,6 +8,7 @@ public final class Chat {
 
     public static void msg(String s) {
         com.nablzz.addons.Report.event("[Glowing] " + s);
+        com.nablzz.addons.NablzzScreen.said(s);
         var mc = Minecraft.getInstance();
         if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§a[Glowing] §f" + s));
     }

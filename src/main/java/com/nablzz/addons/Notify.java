@@ -9,6 +9,7 @@ public final class Notify {
 
     public static void msg(String s) {
         Report.event("[Nablzz] " + s);
+        NablzzScreen.said(s);
         var mc = Minecraft.getInstance();
         if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§d[Nablzz] §f" + s));
     }

@@ -18,6 +18,7 @@ public final class Chat {
     }
 
     public static void msg(String s) {
+        com.nablzz.addons.NablzzScreen.said(s);
         Chat.log(s);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {

@@ -21,6 +21,7 @@ public final class Chat {
     public static void msg(String s) {
         log(s);
         Report.event("[Flint] " + s);
+        com.nablzz.addons.NablzzScreen.said(s);
         var mc = Minecraft.getInstance();
         if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§9[Flint] §f" + s));
     }

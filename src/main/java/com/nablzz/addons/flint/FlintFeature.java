@@ -35,6 +35,7 @@ import java.util.function.Consumer;
 public final class FlintFeature implements Feature {
     static final String ID = "flint";
     private static final Macro M = Macro.INSTANCE;
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("nablzzaddons");
 
     @Override
     public String id() {
@@ -73,7 +74,12 @@ public final class FlintFeature implements Feature {
                 InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             while (toggle.consumeClick()) M.toggle();
-            M.tick(mc);
+            try {
+                M.tick(mc);
+            } catch (RuntimeException e) { // a mistake in here stops the macro, not the game
+                LOGGER.error("The flint macro failed", e);
+                M.stop("something went wrong (" + e + "), please send /nablzz report");
+            }
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) M.boost.onActionBar(message.getString());
@@ -191,9 +197,10 @@ public final class FlintFeature implements Feature {
         ui.tab("Mining", "M");
         ui.section("Mining");
         ui.toggle("Quick mining", "Turns to the next block while the game pauses after the last one, with the button held.", () -> Config.quickMining, v -> Config.quickMining = v);
+        ui.toggle("Instant mining", "Takes gravel as broken after one hit and goes straight to the next block. If blocks stay, it waits for them for 30 s and then tries again.", () -> Config.instantMining, v -> Config.instantMining = v);
         ui.toggle("Mine while walking", "Off: only mines when it has reached a spot.", () -> Config.mineWhileWalking, v -> Config.mineWhileWalking = v);
         ui.toggle("Allow other shovels", "Without a Flint Shovel gravel gives flint only 10% of the time.", () -> Config.anyTool, v -> Config.anyTool = v);
-        ui.dslider("Turning speed", "How fast the camera may turn.", 90, 500, 10, () -> Config.turnSpeed, v -> Config.turnSpeed = v, "%.0f°/s");
+        ui.dslider("Turning speed", "How fast the camera may turn from block to block.", 90, 2000, 10, () -> Config.mineTurnSpeed, v -> Config.mineTurnSpeed = v, "%.0f°/s");
         ui.dslider("Reach", "How far it mines.", 3, 4.5, 0.1, () -> Config.reach, v -> Config.reach = v, "%.1f blocks");
 
         ui.tab("Stats", "S");

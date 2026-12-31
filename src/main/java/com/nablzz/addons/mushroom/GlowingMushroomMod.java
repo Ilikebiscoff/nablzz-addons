@@ -419,9 +419,12 @@ public class GlowingMushroomMod implements Feature {
         ui.info("Waypoints", "Patrol points used when no mushroom is known (and in route mode).", () -> "" + rt.size(), Ui.TEXT);
         ui.button("Add waypoint here", "Records the spot you are standing on.", "Add", true, () -> {
             var p = Minecraft.getInstance().player;
-            if (p != null) rt.add(p.getX(), p.getY(), p.getZ());
+            if (p == null) return;
+            rt.add(p.getX(), p.getY(), p.getZ());
+            ui.flash("Waypoint " + rt.size() + " added.");
         });
-        ui.button("Remove last waypoint", "Undo the last recorded point.", "Undo", false, rt::removeLast);
+        ui.button("Remove last waypoint", "Undo the last recorded point.", "Undo", false,
+                () -> ui.flash(rt.removeLast() ? "Last waypoint removed, " + rt.size() + " left." : "There is no waypoint to remove."));
         ui.confirmButton("Clear route", "Deletes every waypoint.", "Clear", rt::clear);
 
         // ---- Movement

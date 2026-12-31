@@ -42,6 +42,8 @@ public final class NablzzClientTest implements FabricClientGameTest {
             pages(context);
             stopping(context);
             teleport(context, world);
+            context.setScreen(() -> null);
+            new ClickTest(context, NablzzClientTest::check).run(); // last: it changes the settings
         }
         if (!problems.isEmpty()) throw new AssertionError(problems.size() + " problems:\n" + String.join("\n", problems));
     }
@@ -117,7 +119,7 @@ public final class NablzzClientTest implements FabricClientGameTest {
 
     // ---- helpers ----------------------------------------------------------------------------------------------
 
-    private static void check(boolean ok, String what) {
+    static void check(boolean ok, String what) {
         System.out.println("[NABLZZ] " + (ok ? "ok    " : "WRONG ") + what);
         if (!ok) problems.add(what);
     }

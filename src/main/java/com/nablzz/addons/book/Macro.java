@@ -659,6 +659,7 @@ public final class Macro {
 
     public static void say(String s) {
         Report.event("[Books] " + Books.plain(s));
+        com.nablzz.addons.NablzzScreen.said(s);
         var p = Minecraft.getInstance().player;
         if (p != null) p.sendSystemMessage(Component.literal("§d[Books] §f" + s));
     }

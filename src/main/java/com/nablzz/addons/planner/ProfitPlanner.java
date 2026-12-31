@@ -393,7 +393,10 @@ public final class ProfitPlanner implements Feature {
         ui.info("Status", "What the last request did.", Bazaar::message, Ui.MUTED);
         ui.info("Bazaar updated", "When the API says the prices were last updated.", this::updatedText, Ui.TEXT);
         ui.info("Next refresh", "The prices refresh by themselves every 5 minutes.", this::nextText, Ui.TEXT);
-        ui.button("Refresh now", "Fetches the prices right away.", "Refresh", true, Bazaar::refreshNow);
+        ui.button("Refresh now", "Fetches the prices right away.", "Refresh", true, () -> {
+            Bazaar.refreshNow();
+            ui.flash("Fetching the prices.");
+        });
         ui.section("Best method right now");
         ui.table(new String[]{"Item", "Sell as", "Best method", "Value each", "Coins/h", "Sells in*", "Verdict"},
                 new double[]{1.1, 0.9, 3.6, 0.9, 0.9, 0.9, 1.3}, new boolean[]{false, false, false, true, true, true, false},
