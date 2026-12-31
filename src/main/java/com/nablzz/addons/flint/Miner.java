@@ -38,8 +38,6 @@ final class Miner {
     private long boxSince;
     private static final int BOX = 6;
     private final Mined mined = new Mined();
-    /** The crosshair was on the target with the button down in the last tick: with instant mining that is enough. */
-    private boolean hitTarget;
     private Pos target;
     private Vec3 point;
     private long since, digSince;
@@ -63,7 +61,6 @@ final class Miner {
         target = null;
         boxAt = null;
         mined.clear();
-        hitTarget = false;
         skip.clear();
         inReach = pauseLeft = 0;
     }
@@ -118,13 +115,18 @@ final class Miner {
         if (dig) digging++;
         else turning++;
         Keys.attack(mc.options, dig || hold);
-        hitTarget = dig && target.equals(pos(((BlockHitResult) ahead).getBlockPos()));
+        // The game hits the block in this tick, before the camera moves. With instant mining that is enough, so the camera
+        // can already go to the next one and hit that in the next tick.
+        if (dig && instant(now) && target.equals(pos(((BlockHitResult) ahead).getBlockPos()))) {
+            leave(mc, now);
+            pick(mc, p, g, now);
+            if (target != null) aim.lookAt(p, point);
+        }
         return true;
     }
 
     void stop(Minecraft mc) {
         target = null;
-        hitTarget = false;
         Keys.attack(mc.options, false);
     }
 
@@ -147,22 +149,23 @@ final class Miner {
         return mc.level.getBlockState(new BlockPos(b.x(), b.y(), b.z())).is(net.minecraft.world.level.block.Blocks.GRAVEL);
     }
 
+    /** The target was hit and counts as broken. */
+    private void leave(Minecraft mc, long now) {
+        targets++;
+        if (!gravel(mc, target.offset(0, 1, 0))) mined.hit(target, now);
+        skip.put(target, now - SKIP_MS + Mined.WAIT_MS + 100); // if it is still there then, it is mined again
+        breakMs = breakMs == 0 ? now - since : breakMs * 0.9 + (now - since) * 0.1;
+        target = null;
+    }
+
     private void check(Minecraft mc, LocalPlayer p, long now) {
-        boolean hit = hitTarget, instant = instant(now);
-        hitTarget = false;
         if (!gravel(mc, target)) {
             if (digSince != 0) {
                 targets++;
                 breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
-                pauseLeft = Config.quickMining && !instant ? PAUSE : 0; // the game does not wait after an instant break
+                pauseLeft = Config.quickMining && !instant(now) ? PAUSE : 0; // the game does not wait after an instant break
                 became = mc.level.getBlockState(new BlockPos(target.x(), target.y(), target.z())).getBlock().getName().getString();
             }
-            target = null;
-        } else if (hit && instant) {
-            targets++;
-            if (!gravel(mc, target.offset(0, 1, 0))) mined.hit(target, now);
-            skip.put(target, now - SKIP_MS + Mined.WAIT_MS + 100); // if it is still there then, it is mined again
-            breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
             target = null;
         } else if (now - (digSince != 0 ? digSince : since) > GIVE_UP_MS) {
             skip.put(target, now);
@@ -211,8 +214,7 @@ final class Miner {
             point = at;
             since = now;
             digSince = 0;
-            hitTarget = false;
-        }
+            }
         if (list.size() > CHECKS) inReach += (list.size() - CHECKS) / 2; // a fair guess for the ones not checked
     }
 

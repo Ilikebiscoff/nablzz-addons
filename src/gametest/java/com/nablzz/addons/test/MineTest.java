@@ -44,9 +44,9 @@ final class MineTest {
         double now = mine(c, w, check);
         Time.nanos = nanos;
         System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining");
-        check.accept(now > 160, "the flint macro mines at least 8 blocks a second");
+        check.accept(now > 240, "the flint macro mines at least 12 blocks a second");
         check.accept(now > before * 1.3, "instant mining is clearly faster");
-        if (now <= 160) System.out.println(c.computeOnClient(Report::build));
+        if (now <= 240) System.out.println(c.computeOnClient(Report::build));
         w.getServer().runCommand("gamemode creative @a");
     }
 
@@ -66,6 +66,7 @@ final class MineTest {
         c.takeScreenshot("flint-mining");
         c.waitTicks(TICKS / 2);
         System.out.println("[NABLZZ]   flint: " + c.computeOnClient(mc -> f.isRunning() + ", " + f.status()));
+        System.out.println("[NABLZZ]   flint: " + c.computeOnClient(Report::build).lines().filter(l -> l.contains("aimed at")).findFirst().orElse("no numbers"));
         c.runOnClient(f::stop);
         c.waitTicks(20);
         int gone = full - gravel(c);
