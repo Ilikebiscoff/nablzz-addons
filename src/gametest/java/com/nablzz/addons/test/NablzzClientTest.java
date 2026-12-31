@@ -43,6 +43,7 @@ public final class NablzzClientTest implements FabricClientGameTest {
             stopping(context);
             teleport(context, world);
             context.setScreen(() -> null);
+            MineTest.run(context, world, NablzzClientTest::check);
             new ClickTest(context, NablzzClientTest::check).run(); // last: it changes the settings
         }
         if (!problems.isEmpty()) throw new AssertionError(problems.size() + " problems:\n" + String.join("\n", problems));
