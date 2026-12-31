@@ -35,6 +35,7 @@ final class ClickTest {
         c.getInput().pressKey(InputConstants.KEY_ESCAPE);
         c.waitTicks(3);
         check.accept(c.computeOnClient(mc -> mc.gui.screen() == null), "Escape closes the menu");
+        fresh();
         List<Control> all = get(NablzzScreen::controls);
         for (Control k : all) {
             try {
@@ -58,14 +59,15 @@ final class ClickTest {
         click(get(s -> s.homeSpots().get(before ? 0 : 1)));
         check.accept(c.computeOnClient(mc -> Prefs.byCategory) != before, "the start page switches between islands and categories");
         click(get(s -> s.homeSpots().get(before ? 1 : 0)));
-        int open = get(s -> s.homeSpots().size());
+        click(get(s -> s.homeSpots().get(1))); // categories: no group is "here" and opens by itself
+        int folded = c.computeOnClient(mc -> Prefs.COLLAPSED.size());
         click(get(s -> s.homeSpots().get(2)));
-        check.accept(get(s -> s.homeSpots().size()) != open, "a group on the start page folds up");
+        check.accept(c.computeOnClient(mc -> Prefs.COLLAPSED.size()) != folded, "a group on the start page folds up");
         click(get(s -> s.homeSpots().get(2)));
         for (Feature f : List.copyOf(Features.all())) {
             fresh();
             click(get(NablzzScreen::searchSpot));
-            c.getInput().typeChars(f.name());
+            c.getInput().typeChars(f.description().isEmpty() ? f.name() : f.description());
             c.waitTicks(3);
             // the play button comes before its card, so the last spot of the first card opens the page
             click(get(s -> s.homeSpots().get(f.hasRunButton() ? 1 : 0)));
