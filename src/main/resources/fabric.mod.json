@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "nablzzaddons",
+  "version": "${version}",
+  "name": "Nablzz Addons",
+  "description": "Hypixel SkyBlock macros and tools in one mod: hunting, mushrooms, flint, mudworms, fusion, books and Crystal Hollows waypoints, with one settings screen and one shared safety section.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.nablzz.addons.NablzzAddons"]
+  },
+  "mixins": [
+    { "config": "nablzzaddons.mixins.json", "environment": "client" }
+  ],
+  "accessWidener": "nablzzaddons.classtweaker",
+  "breaks": {
+    "flint-macro": "*",
+    "bookcombiner": "*",
+    "hollows-waypoints": "*"
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3.*",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

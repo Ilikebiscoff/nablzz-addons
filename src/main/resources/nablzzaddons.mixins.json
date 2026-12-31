@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.nablzz.addons.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClientPacketListenerMixin", "KeyMappingMixin", "MultiPlayerGameModeMixin", "ScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
