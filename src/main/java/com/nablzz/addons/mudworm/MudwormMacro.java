@@ -51,7 +51,7 @@ public final class MudwormMacro implements Feature {
         Config.load();
         Movement.defaultMode(id(), MoveMode.ETHERWARP);
         SpotScanner.loadSites();
-        KeyMapping toggle = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.nablzzaddons.mudworm_toggle", InputConstants.Type.KEYBOARD, 75, KeyMapping.Category.MISC));
+        KeyMapping toggle = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.nablzzaddons.mudworm_toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, KeyMapping.Category.MISC));
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             while (toggle.consumeClick()) {
                 if (mc.player == null || mc.gui.screen() != null) continue;

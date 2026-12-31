@@ -50,7 +50,7 @@ final class Dev {
             // empty catch block
         }
         try {
-            mc.keyboardHandler.setClipboard(text);
+            com.nablzz.addons.Input.copy(text);
         }
         catch (Throwable sb) {
             // empty catch block

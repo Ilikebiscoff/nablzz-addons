@@ -15,7 +15,7 @@ final class Dev {
 
     static void copy(Minecraft mc) {
         String r = report(mc);
-        mc.keyboardHandler.setClipboard(r);
+        com.nablzz.addons.Input.copy(r);
         Chat.msg("Report copied (" + r.length() + " characters). Paste it in the chat with Claude.");
     }
 

@@ -84,7 +84,7 @@ final class StatReader {
     }
 
     private void next(Minecraft mc, long now) {
-        if (mc.gui.screen() != null) mc.player.closeContainer();
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?>) mc.player.closeContainer(); // not our own menu
         if (step == Step.STATS && !found.containsKey(StatText.Stat.SPREAD)) enter(mc, Step.MENU, "sbmenu", now);
         else finish(mc);
     }

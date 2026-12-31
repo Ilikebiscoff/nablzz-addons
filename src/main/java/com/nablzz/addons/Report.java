@@ -77,7 +77,7 @@ public final class Report {
             saved = " (could not save the file: " + e.getMessage() + ")";
         }
         try {
-            mc.keyboardHandler.setClipboard(text);
+            Input.copy(text);
             last = LocalDateTime.now().format(TIME) + ", " + text.split("\n").length + " lines, copied";
             Notify.msg("Report copied to the clipboard (" + text.split("\n").length + " lines)." + saved + " Paste it to Claude.");
         } catch (RuntimeException e) {

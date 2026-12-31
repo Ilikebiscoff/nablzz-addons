@@ -101,7 +101,7 @@ final class Sharing {
     /** The game does not say whether copying worked, so this looks. Line ends may change on the way. */
     private static boolean copy(String text) {
         var keyboard = Minecraft.getInstance().keyboardHandler;
-        keyboard.setClipboard(text);
+        com.nablzz.addons.Input.copy(text);
         return keyboard.getClipboard().replaceAll("\\s+", "").equals(text.replaceAll("\\s+", ""));
     }
 

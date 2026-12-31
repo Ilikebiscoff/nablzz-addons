@@ -83,23 +83,23 @@ final class GameScreen extends Screen implements Arcade.Marker {
             onClose();
             return true;
         }
-        if (game.click(e.x() - fx(), e.y() - fy(), e.button())) return true;
+        if (game.click(e.x() - fx(), e.y() - fy(), com.nablzz.addons.Input.button(e))) return true;
         return super.mouseClicked(e, doubleClick);
     }
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        if (e.key() == 256) { // esc: back to the menu
+        if (com.nablzz.addons.Input.key(e) == 256) { // esc: back to the menu
             onClose();
             return true;
         }
-        if (game.key(e.key())) return true;
+        if (game.key(com.nablzz.addons.Input.key(e))) return true;
         return super.keyPressed(e);
     }
 
     @Override
     public boolean keyReleased(KeyEvent e) {
-        game.keyUp(e.key());
+        game.keyUp(com.nablzz.addons.Input.key(e));
         return super.keyReleased(e);
     }
 

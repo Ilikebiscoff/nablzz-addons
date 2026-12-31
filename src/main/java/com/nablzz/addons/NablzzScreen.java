@@ -929,7 +929,7 @@ public class NablzzScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
         double mx = e.x(), my = e.y();
-        int btn = e.button();
+        int btn = Input.button(e);
         mouseDown = true;
         boolean hadFocus = focus != null;
         Field was = focus;
@@ -960,7 +960,7 @@ public class NablzzScreen extends Screen {
                 return true;
             }
             blur();
-            if (btn == 0 && Ui.in(mx, my, vx, vy, vw, vh)) {
+            if (btn == Input.LEFT && Ui.in(mx, my, vx, vy, vw, vh)) {
                 for (Hit h : hits) {
                     if (!Ui.in(mx, my, h.x, h.y, h.w, h.h)) continue;
                     h.action.run();
@@ -1028,7 +1028,7 @@ public class NablzzScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        int key = e.key();
+        int key = Input.key(e);
         if (focus != null) {
             if (key == 256 || key == 257 || key == 335) { // esc / enter: leave the text box
                 if (key == 256 && focus == search) query = "";
@@ -1036,7 +1036,7 @@ public class NablzzScreen extends Screen {
                 blur();
                 return true;
             }
-            focus.key(key, e.modifiers());
+            focus.key(key, e.hasControlDown());
             return true;
         }
         if (key == 256 && onHome() && !query.isEmpty()) {
@@ -1566,7 +1566,7 @@ public class NablzzScreen extends Screen {
             if (mx < x + w - bw()) return false;
             int n = options.length;
             int cur = Math.floorMod(get.getAsInt(), n);
-            boolean back = button == 1 || mx < x + w - bw() + 16;
+            boolean back = button == Input.RIGHT || mx < x + w - bw() + 16;
             set.accept(Math.floorMod(cur + (back ? -1 : 1), n));
             dirty = true;
             return true;
@@ -1843,7 +1843,7 @@ public class NablzzScreen extends Screen {
 
         @Override
         boolean down(double mx, double my, int button) {
-            if (button != 0) return false;
+            if (button != Input.LEFT) return false;
             double rel = my - y;
             for (int r = 0; r < cur.size(); r++) {
                 if (rel < offs[r] || rel >= offs[r] + heights[r]) continue;
@@ -2192,8 +2192,7 @@ public class NablzzScreen extends Screen {
             commit();
         }
 
-        void key(int key, int mods) {
-            boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+        void key(int key, boolean ctrl) {
             if (ctrl && key == 65) { // ctrl+A
                 sel = true;
                 return;

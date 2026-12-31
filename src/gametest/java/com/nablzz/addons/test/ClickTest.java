@@ -31,12 +31,17 @@ final class ClickTest {
         });
         home();
         pagesAndTabs();
+        fresh();
+        c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        c.waitTicks(3);
+        check.accept(c.computeOnClient(mc -> mc.gui.screen() == null), "Escape closes the menu");
         List<Control> all = get(NablzzScreen::controls);
         for (Control k : all) {
             try {
                 control(k);
             } catch (RuntimeException e) {
                 check.accept(false, k.name() + " (" + k.kind() + "): " + e);
+                for (Throwable t = e.getCause(); t != null; t = t.getCause()) System.out.println("[NABLZZ]   because of " + t);
             }
         }
         check.accept(fine == all.size(), fine + " of " + all.size() + " controls do what they should");
@@ -120,12 +125,13 @@ final class ClickTest {
                     click(k, f);
                     c.getInput().pressKey(InputConstants.KEY_END);
                     c.runOnClient(mc -> { // a click puts the cursor somewhere: empty the box first
-                        for (int i = 0; i < 90; i++) screen().keyPressed(new net.minecraft.client.input.KeyEvent(259, 0, 0));
+                        for (int i = 0; i < 90; i++) screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0));
                     });
                     c.getInput().typeChars(f == 0 ? "37" : "45");
                     c.waitTicks(2);
                 }
-                if (!value(k).contains("37")) wrong = "typed 37, it has \"" + value(k) + "\"";
+                boolean one = k.kind().equals("Text") || get(s -> s.spot(k, 0)[0] == s.spot(k, 1)[0]);
+                if (!value(k).contains("37") && !(one && value(k).contains("45"))) wrong = "typed 37, it has \"" + value(k) + "\"";
                 if (k.kind().equals("Numbers") && value(k).contains(" ") && !value(k).endsWith("45") && !value(k).equals("45 45"))
                     wrong = "typed 45, it has \"" + value(k) + "\"";
             }
@@ -147,6 +153,7 @@ final class ClickTest {
                 click(k, 0);
                 wrong = answered();
                 c.waitTicks(5);
+                if (wrong != null && c.computeOnClient(mc -> screen() == null || screen().page() != k.module())) wrong = null; // it opened another page
                 if (k.kind().equals("Hero")) System.out.println("[NABLZZ] start " + k.name() + ": " + c.computeOnClient(mc -> Features.running() != null ? "runs" : message()));
             }
             default -> wrong = "unknown kind";

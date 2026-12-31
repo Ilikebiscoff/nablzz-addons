@@ -146,8 +146,8 @@ public final class ArcadeMenu extends Screen implements Arcade.Marker {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        if (e.key() == 263 || e.key() == 262) { // left / right switch the tab
-            tab = (tab + (e.key() == 262 ? 1 : 2)) % 3;
+        if (com.nablzz.addons.Input.key(e) == 263 || com.nablzz.addons.Input.key(e) == 262) { // left / right switch the tab
+            tab = (tab + (com.nablzz.addons.Input.key(e) == 262 ? 1 : 2)) % 3;
             scroll = 0;
             return true;
         }
