@@ -36,14 +36,17 @@ final class MineTest {
             return base + (level == null ? 0 : (level.getGameTime() - start) * 50_000_000L);
         };
         Config.instantMining = false;
+        double fast = Config.mineTurnSpeed;
+        Config.mineTurnSpeed = 260; // as it was in 3.1.1
         double before = mine(c, w);
+        Config.mineTurnSpeed = fast;
         Config.instantMining = true;
         double now = mine(c, w);
         Time.nanos = nanos;
-        System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " waiting for each block, " + now + " with instant mining");
-        check.accept(now > 100, "the flint macro mines at least 5 blocks a second");
+        System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining");
+        check.accept(now > 160, "the flint macro mines at least 8 blocks a second");
         check.accept(now > before * 1.3, "instant mining is clearly faster");
-        if (now <= 100) System.out.println(c.computeOnClient(Report::build));
+        if (now <= 160) System.out.println(c.computeOnClient(Report::build));
         w.getServer().runCommand("gamemode creative @a");
     }
 
@@ -56,6 +59,7 @@ final class MineTest {
         c.setScreen(() -> null);
         c.waitTicks(80);
         Feature f = Features.byId("flint");
+        int full = gravel(c);
         double from = c.computeOnClient(mc -> f.sessionCounters().get("Gravel"));
         c.runOnClient(f::start);
         c.waitTicks(40 + TICKS / 2);
@@ -63,6 +67,18 @@ final class MineTest {
         c.waitTicks(TICKS / 2);
         System.out.println("[NABLZZ]   flint: " + c.computeOnClient(mc -> f.isRunning() + ", " + f.status()));
         c.runOnClient(f::stop);
-        return c.computeOnClient(mc -> f.sessionCounters().get("Gravel")) - from;
+        c.waitTicks(20);
+        int gone = full - gravel(c);
+        System.out.println("[NABLZZ]   flint: " + gone + " blocks are gone, it counted " + (c.computeOnClient(mc -> f.sessionCounters().get("Gravel")) - from));
+        return gone;
+    }
+
+    private static int gravel(ClientGameTestContext c) {
+        return c.computeOnClient(mc -> {
+            int n = 0;
+            for (var p : net.minecraft.core.BlockPos.betweenClosed(-245, 59, -332, -205, 70, -292))
+                if (mc.level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GRAVEL)) n++;
+            return n;
+        });
     }
 }

@@ -153,7 +153,7 @@ final class Miner {
                 targets++;
                 blocks++;
                 around.remove(target);
-                mined.broke(around, now);
+                mined.broke(target, around, now);
                 breakMs = breakMs == 0 ? now - digSince : breakMs * 0.9 + (now - digSince) * 0.1;
                 pauseLeft = Config.quickMining && !instant ? PAUSE : 0; // the game does not wait after an instant break
                 became = mc.level.getBlockState(new BlockPos(target.x(), target.y(), target.z())).getBlock().getName().getString();

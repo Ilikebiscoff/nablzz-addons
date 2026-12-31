@@ -22,6 +22,9 @@ public final class Mined {
 
     private record Batch(Pos hit, Set<Pos> around, long at) {}
 
+    /** Hit blocks that were counted already, as a neighbour of an earlier one. */
+    private final Set<Pos> counted = new HashSet<>();
+
     private final List<Batch> waiting = new ArrayList<>();
     private int hits, missed;
     private long restUntil;
@@ -29,10 +32,12 @@ public final class Mined {
     /** Forgets the blocks of the last lobby. Whether instant mining works stays known. */
     public void clear() {
         waiting.clear();
+        counted.clear();
     }
 
-    /** The target broke: {@code around} was gravel next to it. The set is copied. */
-    public void broke(Set<Pos> around, long now) {
+    /** The target broke and was counted by the caller: {@code around} was gravel next to it. The set is copied. */
+    public void broke(Pos target, Set<Pos> around, long now) {
+        for (Batch b : waiting) b.around.remove(target);
         waiting.add(new Batch(null, new HashSet<>(around), now));
     }
 
@@ -48,13 +53,16 @@ public final class Mined {
             Batch b = waiting.remove(0);
             Set<Pos> all = new HashSet<>(b.around);
             if (b.hit != null) {
-                all.add(b.hit);
+                if (!counted.remove(b.hit)) all.add(b.hit);
                 judge(!gravel.test(b.hit), now);
             }
             for (Pos q : all) {
                 if (gravel.test(q)) continue;
                 gone++;
-                for (Batch later : waiting) later.around.remove(q);
+                for (Batch later : waiting) {
+                    later.around.remove(q);
+                    if (q.equals(later.hit)) counted.add(q);
+                }
             }
         }
         return gone;

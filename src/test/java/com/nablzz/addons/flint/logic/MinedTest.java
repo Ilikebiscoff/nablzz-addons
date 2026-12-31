@@ -16,7 +16,7 @@ class MinedTest {
     void callerMayChangeItsSet() {
         Mined m = new Mined();
         Set<Pos> around = new HashSet<>(Set.of(A, B, C));
-        m.broke(around, 0);
+        m.broke(new Pos(9, 9, 9), around, 0);
         around.clear();
         assertEquals(0, m.settle(p -> false, Mined.WAIT_MS - 1));
         assertEquals(3, m.settle(p -> {
@@ -29,7 +29,8 @@ class MinedTest {
     void everyBlockCountsOnce() {
         Mined m = new Mined();
         m.hit(A, Set.of(B, C), 0);
-        m.broke(Set.of(B, C), 10);
+        m.hit(B, Set.of(C), 10);
+        m.broke(new Pos(9, 9, 9), Set.of(B, C), 20);
         assertEquals(2, m.settle(p -> p.equals(C), 1000)); // A and B went
         assertEquals(0, m.settle(p -> false, 2000));
     }
