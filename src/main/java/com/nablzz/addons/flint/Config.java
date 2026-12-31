@@ -28,6 +28,8 @@ public final class Config {
     /** Gravel breaks with one hit: go to the next block without waiting for it. */
     public static boolean instantMining = true;
     public static double reach = 4.2;
+    /** The camera eases from block to block; off: it goes straight there at full speed. */
+    public static boolean smoothTurns = true;
     /** Camera speed while mining; {@link #turnSpeed} is the one for walking. */
     public static double mineTurnSpeed = 1500;
     public static double turnSpeed = 260;

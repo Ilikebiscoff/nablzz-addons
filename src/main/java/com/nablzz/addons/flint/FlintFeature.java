@@ -200,6 +200,7 @@ public final class FlintFeature implements Feature {
         ui.toggle("Instant mining", "Takes gravel as broken after one hit and goes straight to the next block. If blocks stay, it waits for them for 30 s and then tries again.", () -> Config.instantMining, v -> Config.instantMining = v);
         ui.toggle("Mine while walking", "Off: only mines when it has reached a spot.", () -> Config.mineWhileWalking, v -> Config.mineWhileWalking = v);
         ui.toggle("Allow other shovels", "Without a Flint Shovel gravel gives flint only 10% of the time.", () -> Config.anyTool, v -> Config.anyTool = v);
+        ui.toggle("Smooth turns", "The camera swings from block to block. Off: it snaps to each block, which mines a bit faster.", () -> Config.smoothTurns, v -> Config.smoothTurns = v);
         ui.dslider("Turning speed", "How fast the camera may turn from block to block.", 90, 2000, 10, () -> Config.mineTurnSpeed, v -> Config.mineTurnSpeed = v, "%.0f°/s");
         ui.dslider("Reach", "How far it mines.", 3, 4.5, 0.1, () -> Config.reach, v -> Config.reach = v, "%.1f blocks");
 

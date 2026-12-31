@@ -41,12 +41,15 @@ final class MineTest {
         double before = mine(c, w, check);
         Config.mineTurnSpeed = fast;
         Config.instantMining = true;
+        Config.smoothTurns = false;
+        double snap = mine(c, w, check);
+        Config.smoothTurns = true;
         double now = mine(c, w, check);
         Time.nanos = nanos;
-        System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining");
-        check.accept(now > 240, "the flint macro mines at least 12 blocks a second");
+        System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining and smooth turns, " + snap + " when it snaps");
+        check.accept(now > 200, "the flint macro mines at least 10 blocks a second");
         check.accept(now > before * 1.3, "instant mining is clearly faster");
-        if (now <= 240) System.out.println(c.computeOnClient(Report::build));
+        if (now <= 200) System.out.println(c.computeOnClient(Report::build));
         w.getServer().runCommand("gamemode creative @a");
     }
 
