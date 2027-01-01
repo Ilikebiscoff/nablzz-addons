@@ -48,10 +48,7 @@ public final class NablzzClientTest implements FabricClientGameTest {
                 context.setScreen(() -> null);
             }
             if (part.isEmpty() || part.equals("mine")) MineTest.run(context, world, NablzzClientTest::check);
-            if (part.startsWith("rec")) {
-                String d = "a1=.1,a2=.5,turn=18,settle=3,break=.7,";
-                MinesTest.run(context, world, NablzzClientTest::check, new String[][]{{d + "leave=.3", d + "leave=.5"}, {d + "leave=.7", d + "leave=.85"}, {d + "leave=.5,settle=1,break=.3", d + "leave=.7,settle=1,break=.3"}, {d + "leave=.5", d + "leave=.7"}, {d + "a1=.03,a2=.3,leave=.5", d + "a1=.03,a2=.3,leave=.7"}, {d + "leave=.5,turn=10", d + "leave=.6"}}[part.charAt(3) - '1']);
-            }
+            if (part.equals("mines")) MinesTest.run(context, world, NablzzClientTest::check);
             // last: it changes the settings
             if (part.isEmpty()) new ClickTest(context, NablzzClientTest::check, 0, 1).run();
             else if (part.startsWith("click")) new ClickTest(context, NablzzClientTest::check, part.charAt(5) - '1', 3).run();

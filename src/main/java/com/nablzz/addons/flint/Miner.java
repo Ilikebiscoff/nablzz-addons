@@ -199,11 +199,11 @@ final class Miner {
                     if (dist > Config.reach + 0.4 || skip.containsKey(b) || underFeet(p, b)) continue;
                     int above = 0;
                     while (above < 4 && g.gravel(x, y + 1 + above, z)) above++;
-                    boolean wide = spread >= 200 && true;
+                    boolean wide = spread >= Spread.WIDE;
                     int near = wide ? Spread.around(b, q -> g.gravel(q.x(), q.y(), q.z())) : Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
                     double angle = TargetScore.angle(look.x, look.y, look.z, dx, dy, dz);
                     list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), spread, Config.quickMining)
-                            * (spread >= 200 && true ? Spread.apart(b, justHit.keySet()) : 1)));
+                            * (spread >= Spread.WIDE ? Spread.apart(b, justHit.keySet()) : 1)));
                 }
         list.sort(Comparator.comparingDouble(Scored::score).reversed());
         inReach = 0;
@@ -231,7 +231,7 @@ final class Miner {
 
     /** Mining Spread: from the stats, or what the game really does when that is more. */
     double spread() {
-        return true ? Math.max(Config.spread, (mined.perBreak() - 1) * 100) : Config.spread;
+        return Math.max(Config.spread, (mined.perBreak() - 1) * 100);
     }
 
     private void count(Minecraft mc, LocalPlayer p, long now) {

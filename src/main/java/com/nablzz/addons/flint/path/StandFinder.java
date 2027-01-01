@@ -12,7 +12,7 @@ import java.util.List;
  */
 final class StandFinder {
     /** Cost of settling at a stand, and of breaking one block, in blocks walked. */
-    private static double SETTLE, BREAK;
+    private static final double SETTLE = 3, BREAK = 0.7;
     /** Cost of turning right round between two stands. */
     private static final double TURN = 6;
     private static final double KEEP = 0.3;
@@ -54,8 +54,6 @@ final class StandFinder {
         this.cells = search.cells;
         this.terrain = search.terrain;
         this.q = q;
-        SETTLE = Double.parseDouble(System.getProperty("nx.settle", "3"));
-        BREAK = Double.parseDouble(System.getProperty("nx.break", ".7"));
         perBreak = 1 + Math.max(0, q.options().spread()) / 100;
         around = columns(q.options().reach());
     }

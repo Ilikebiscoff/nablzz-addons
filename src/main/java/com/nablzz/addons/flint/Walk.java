@@ -1,5 +1,6 @@
 package com.nablzz.addons.flint;
 
+import com.nablzz.addons.flint.logic.Spread;
 import com.nablzz.addons.flint.path.Controls;
 import com.nablzz.addons.flint.path.Nav;
 import com.nablzz.addons.flint.path.NavPath;
@@ -31,6 +32,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Joins the pathfinder to the game: plans in the background and turns the steering's answer into key presses. */
 final class Walk {
     private static final double GRAVEL_RADIUS = 40;
+    /** With a lot of spread a place is left with this share still there: always walking on gives more than emptying it. */
+    private static final double LEAVE = 0.6;
     private static final long AVOID_MS = 30_000;
 
     private record Answer(int job, boolean forGoal, PlanResult result, long tookMs) {}
@@ -101,7 +104,7 @@ final class Walk {
     /** Walk to the best places to mine. */
     void mine(LocalPlayer p, WorldView.Grid g, List<Point> obstacles, long now) {
         if (goal != null) reset();
-        if (stand != null && stand.targets().stream().filter(t -> g.gravel(t.x(), t.y(), t.z())).count() <= stand.targets().size() * Double.parseDouble(System.getProperty("nx.leave", "0"))) {
+        if (stand != null && stand.targets().stream().filter(t -> g.gravel(t.x(), t.y(), t.z())).count() <= stand.targets().size() * (spread >= Spread.WIDE ? LEAVE : 0)) {
             stand = null;
             urgent = true;
         }

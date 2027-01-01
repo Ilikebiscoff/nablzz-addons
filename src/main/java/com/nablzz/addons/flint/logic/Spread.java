@@ -14,6 +14,9 @@ import java.util.function.Predicate;
 public final class Spread {
     private Spread() {}
 
+    /** From this much spread on the blocks that go along are scattered around the hit one. */
+    public static final double WIDE = 200;
+
     private static final int[][] SIDES = {{0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}};
 
     /** Average number of blocks one mined block removes. */
@@ -42,7 +45,7 @@ public final class Spread {
         double left = 1;
         for (Pos h : hit) {
             int d = Math.max(Math.abs(p.x() - h.x()), Math.max(Math.abs(p.y() - h.y()), Math.abs(p.z() - h.z())));
-            if (d <= 2) left *= d <= 1 ? Double.parseDouble(System.getProperty("nx.a1", ".35")) : Double.parseDouble(System.getProperty("nx.a2", ".7"));
+            if (d <= 2) left *= d <= 1 ? 0.1 : 0.5;
         }
         return left;
     }

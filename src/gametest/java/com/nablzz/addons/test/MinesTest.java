@@ -104,7 +104,7 @@ final class MinesTest {
         back.add(new Due(tick + BACK, p));
     }
 
-    static void run(ClientGameTestContext c, TestSingleplayerContext w, BiConsumer<Boolean, String> check, String[] tries) {
+    static void run(ClientGameTestContext c, TestSingleplayerContext w, BiConsumer<Boolean, String> check) {
         try {
             load();
         } catch (Exception e) {
@@ -139,12 +139,9 @@ final class MinesTest {
             return base + (level == null ? 0 : (level.getGameTime() - start) * 50_000_000L);
         };
         on = true;
-        for (String t : tries) {
-            for (String kv : t.split(",")) if (kv.contains("=")) System.setProperty("nx." + kv.split("=")[0], kv.split("=")[1]);
-            double rate = mine(c, w);
-            System.out.println("[NABLZZ] TRY " + t + " = " + rate + " gravel a second");
-            check.accept(rate > 20, "the macro mines at least 20 gravel a second in the rebuilt mines");
-        }
+        double rate = mine(c, w);
+        System.out.println("[NABLZZ] " + rate + " gravel a second in the rebuilt mines; its owner had 30 in the recording");
+        check.accept(rate > 33, "the macro is faster than its owner in the rebuilt mines");
         on = false;
         Time.nanos = nanos;
     }
