@@ -161,7 +161,8 @@ final class MinesTest {
         StringBuilder way = new StringBuilder();
         for (int i = 0; i < TICKS / 60; i++) {
             c.waitTicks(60);
-            way.append(c.computeOnClient(mc -> mc.player.blockPosition().toShortString().replace(" ", "") + "|" + (i(mc)))).append(' ');
+            String at = c.computeOnClient(mc -> mc.player.blockPosition().toShortString().replace(" ", "") + "|" + f.status().replace(' ', '_'));
+            way.append(at).append(' ');
         }
         double rate = Math.round((mined - from) * 200.0 / TICKS) / 10.0;
         System.out.println("[NABLZZ]   touches a second " + (touched - touches) * 20.0 / TICKS + ", way " + way);
@@ -171,9 +172,5 @@ final class MinesTest {
         c.runOnClient(f::stop);
         c.waitTicks(20);
         return rate;
-    }
-
-    private static String i(net.minecraft.client.Minecraft mc) {
-        return Features.byId("flint").status().replace(' ', '_');
     }
 }
