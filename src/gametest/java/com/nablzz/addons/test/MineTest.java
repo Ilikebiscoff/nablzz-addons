@@ -35,6 +35,21 @@ final class MineTest {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             return base + (level == null ? 0 : (level.getGameTime() - start) * 50_000_000L);
         };
+        String part = System.getenv().getOrDefault("NABLZZ_TEST", "");
+        String[] tries = {"", ".5,0,2.5,1 .5,.4,2.5,1 .5,0,2.5,1", ".4,0,2.5,1 .4,.4,2.5,1 .4,0,2.5,1", ".3,0,2.5,1 .2,0,2.5,1 .3,0,2.5,1", ".5,0,3.2,1 .4,0,3.2,1 .3,0,3.2,1", ".1,0,2.5,0 .5,0,2.5,0 .1,0,2.5,0", ".3,0,2.5,0 .3,.4,2.5,0 .5,.4,2.5,0"};
+        if (part.length() == 5) {
+            for (String t : tries[part.charAt(4) - '0'].split(" ")) {
+                String[] v = t.split(",");
+                System.setProperty("nx.margin", v[0]);
+                System.setProperty("nx.edge", v[1]);
+                System.setProperty("nx.stiff", v[2]);
+                Config.instantMining = true;
+                Config.smoothTurns = v[3].equals("1");
+                System.out.println("[NABLZZ] TRY " + t + " = " + mine(c, w, check));
+            }
+            Time.nanos = nanos;
+            return;
+        }
         Config.instantMining = false;
         double fast = Config.mineTurnSpeed;
         Config.mineTurnSpeed = 260; // as it was in 3.1.1

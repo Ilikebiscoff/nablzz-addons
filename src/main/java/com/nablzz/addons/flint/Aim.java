@@ -27,7 +27,7 @@ final class Aim {
 
     void lookAt(LocalPlayer p, Vec3 point) {
         Vec3 d = point.subtract(p.getEyePosition());
-        look((float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))), Config.mineTurnSpeed, Config.instantMining ? 2.5 : Config.quickMining ? 1.5 : 1);
+        look((float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))), Config.mineTurnSpeed, Config.instantMining ? Double.parseDouble(System.getProperty("nx.stiff", "2.5")) : Config.quickMining ? 1.5 : 1);
         direct = !Config.smoothTurns;
     }
 

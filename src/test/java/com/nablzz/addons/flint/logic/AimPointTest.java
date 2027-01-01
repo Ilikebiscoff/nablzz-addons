@@ -19,7 +19,7 @@ class AimPointTest {
         double[][] all = AimPoint.onSide(mid, 2, AHEAD, 0.1);
         assertArrayEquals(new double[]{1.6, 0, 3}, all[0], 0.03);
         assertTrue(AimPoint.off(AHEAD, all[0]) < AimPoint.off(AHEAD, mid) - 4);
-        for (int i = 1; i < all.length; i++) assertTrue(AimPoint.off(AHEAD, all[i - 1]) <= AimPoint.off(AHEAD, all[i]));
+        for (int i = 2; i < all.length; i++) assertTrue(AimPoint.off(AHEAD, all[i - 1]) <= AimPoint.off(AHEAD, all[i]));
     }
 
     @Test

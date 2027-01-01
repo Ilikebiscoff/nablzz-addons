@@ -5,12 +5,12 @@ public final class AimPoint {
     private AimPoint() {}
 
     /**
-     * The places on a side of a 1x1x1 block, the one nearest to the crosshair first, then others for when that one is hidden.
+     * The places on a side of a 1x1x1 block, the best one first, then others for when that one is hidden.
      *
      * @param mid    middle of the side, seen from the eye
      * @param axis   0, 1 or 2: the side looks along x, y or z
      * @param look   view direction
-     * @param margin how far to stay away from the edges, 0 to 0.5
+     * @param margin how far the best one stays away from the edges, 0 to 0.5
      */
     public static double[][] onSide(double[] mid, int axis, double[] look, double margin) {
         double r = 0.5 - margin;
@@ -19,8 +19,8 @@ public final class AimPoint {
         out[0] = nearest(mid, axis, a, b, look, r);
         int n = 1;
         for (int i = -1; i <= 1; i++)
-            for (int j = -1; j <= 1; j++) out[n++] = at(mid, a, b, i * r, j * r);
-        java.util.Arrays.sort(out, java.util.Comparator.comparingDouble(q -> off(look, q)));
+            for (int j = -1; j <= 1; j++) out[n++] = at(mid, a, b, i * 0.28, j * 0.28);
+        java.util.Arrays.sort(out, 1, out.length, java.util.Comparator.comparingDouble(q -> off(look, q)));
         return out;
     }
 

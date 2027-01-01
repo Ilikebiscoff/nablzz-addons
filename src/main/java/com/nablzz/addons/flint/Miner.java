@@ -197,7 +197,7 @@ final class Miner {
                     while (above < 4 && g.gravel(x, y + 1 + above, z)) above++;
                     int near = Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
                     double angle = Math.max(0, TargetScore.angle(look.x, look.y, look.z, dx, dy, dz)
-                            - Math.toDegrees(Math.atan2(0.4, dist))); // to its edge, not its middle
+                            - Math.toDegrees(Math.atan2(Double.parseDouble(System.getProperty("nx.edge", "0")), dist))); // to its edge, not its middle
                     list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), Config.spread, Config.quickMining)));
                 }
         list.sort(Comparator.comparingDouble(Scored::score).reversed());
@@ -252,7 +252,7 @@ final class Miner {
         Vec3 eye = p.getEyePosition(), view = p.getViewVector(1);
         double[] look = {view.x, view.y, view.z}, c = {b.x() + 0.5 - eye.x, b.y() + 0.5 - eye.y, b.z() + 0.5 - eye.z};
         // a smooth turn slows down towards its end, so it aims a little further in and crosses the edge at speed
-        double margin = Config.smoothTurns ? SMOOTH_MARGIN : SNAP_MARGIN;
+        double margin = Double.parseDouble(System.getProperty("nx.margin", "0.4"));
         Vec3 best = null;
         double least = 1000;
         for (int axis = 0; axis < 3; axis++) {
@@ -261,7 +261,7 @@ final class Miner {
             mid[axis] -= Math.signum(c[axis]) * 0.5;
             for (double[] o : AimPoint.onSide(mid, axis, look, margin)) {
                 double turn = AimPoint.off(look, o);
-                if (turn >= least) break; // they only get worse
+                if (turn >= least) continue;
                 if (Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) > Config.reach) continue;
                 Vec3 at = eye.add(o[0], o[1], o[2]);
                 if (!visible(mc, p, b, at)) continue;

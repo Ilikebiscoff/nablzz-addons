@@ -47,7 +47,7 @@ public final class NablzzClientTest implements FabricClientGameTest {
                 teleport(context, world);
                 context.setScreen(() -> null);
             }
-            if (part.isEmpty() || part.equals("mine")) MineTest.run(context, world, NablzzClientTest::check);
+            if (part.isEmpty() || part.startsWith("mine")) MineTest.run(context, world, NablzzClientTest::check);
             // last: it changes the settings
             if (part.isEmpty()) new ClickTest(context, NablzzClientTest::check, 0, 1).run();
             else if (part.startsWith("click")) new ClickTest(context, NablzzClientTest::check, part.charAt(5) - '1', 3).run();
