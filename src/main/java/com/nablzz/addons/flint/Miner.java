@@ -31,6 +31,9 @@ final class Miner {
     /** How far from the edge of a block to aim. */
     private static final double SMOOTH_MARGIN = 0.25, SNAP_MARGIN = 0.08;
 
+    /** Places on a side to look at, from its middle: the middle first, then towards the corners. */
+    private static final double[][] ON_SIDE = {{0, 0}, {0.28, 0.28}, {-0.28, 0.28}, {0.28, -0.28}, {-0.28, -0.28}};
+
     private final Aim aim;
     private final Map<Pos, Long> skip = new HashMap<>();
     /** Gravel in a box around where we stood a moment ago, to see how much of it went. */
@@ -247,10 +250,34 @@ final class Miner {
         return hit.getType() == HitResult.Type.BLOCK && h.getX() == b.x() && h.getY() == b.y() && h.getZ() == b.z();
     }
 
+    /** A point on the side that faces us most: its middle, or a place next to it, or null when the block is hidden or too far. */
+    private Vec3 facingPoint(Minecraft mc, LocalPlayer p, Pos b) {
+        Vec3 eye = p.getEyePosition();
+        int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
+        double cx = b.x() + 0.5, cy = b.y() + 0.5, cz = b.z() + 0.5;
+        Vec3 best = null;
+        double bestFacing = 0.05;
+        for (int[] s : sides) {
+            Vec3 mid = new Vec3(cx + s[0] * 0.5, cy + s[1] * 0.5, cz + s[2] * 0.5);
+            Vec3 to = eye.subtract(mid);
+            double facing = (to.x * s[0] + to.y * s[1] + to.z * s[2]) / Math.max(0.01, to.length());
+            if (facing <= bestFacing) continue;
+            for (double[] o : ON_SIDE) {
+                Vec3 at = s[1] != 0 ? mid.add(o[0], 0, o[1]) : s[0] != 0 ? mid.add(0, o[0], o[1]) : mid.add(o[0], o[1], 0);
+                if (eye.distanceTo(at) > Config.reach || !visible(mc, p, b, at)) continue;
+                best = at;
+                bestFacing = facing;
+                break;
+            }
+        }
+        return best;
+    }
+
     /** The place on the block that needs the smallest turn, or null when the block is hidden or too far. */
     private Vec3 visiblePoint(Minecraft mc, LocalPlayer p, Pos b) {
         Vec3 eye = p.getEyePosition(), view = p.getViewVector(1);
         double[] look = {view.x, view.y, view.z}, c = {b.x() + 0.5 - eye.x, b.y() + 0.5 - eye.y, b.z() + 0.5 - eye.z};
+        if (Boolean.getBoolean("nx.facing")) return facingPoint(mc, p, b);
         // a smooth turn slows down towards its end, so it aims a little further in and crosses the edge at speed
         double margin = Double.parseDouble(System.getProperty("nx.margin", "0.4"));
         Vec3 best = null;

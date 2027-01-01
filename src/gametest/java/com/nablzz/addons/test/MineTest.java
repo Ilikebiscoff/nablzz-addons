@@ -36,12 +36,15 @@ final class MineTest {
             return base + (level == null ? 0 : (level.getGameTime() - start) * 50_000_000L);
         };
         String part = System.getenv().getOrDefault("NABLZZ_TEST", "");
-        String[] tries = {"", ".5,0,2.5,1 .5,.4,2.5,1 .5,0,2.5,1", ".4,0,2.5,1 .4,.4,2.5,1 .4,0,2.5,1", ".3,0,2.5,1 .2,0,2.5,1 .3,0,2.5,1", ".5,0,3.2,1 .4,0,3.2,1 .3,0,3.2,1", ".1,0,2.5,0 .5,0,2.5,0 .1,0,2.5,0", ".3,0,2.5,0 .3,.4,2.5,0 .5,.4,2.5,0"};
+        // facing, cost of turning, stiffness, smooth
+        String[] tries = {"", "true,18,2.5,1 false,18,2.5,1 true,18,2.5,1", "true,10,2.5,1 true,6,2.5,1 true,10,2.5,1", "false,10,2.5,1 false,6,2.5,1 false,10,2.5,1",
+                "true,3,2.5,1 true,6,2.5,1 true,3,2.5,1", "true,10,3.2,1 true,6,3.2,1 true,18,3.2,1", "true,18,2.5,0 true,6,2.5,0 true,10,2.5,0"};
         if (part.length() == 5) {
             for (String t : tries[part.charAt(4) - '0'].split(" ")) {
                 String[] v = t.split(",");
-                System.setProperty("nx.margin", v[0]);
-                System.setProperty("nx.edge", v[1]);
+                System.setProperty("nx.facing", v[0]);
+                System.setProperty("nx.turn", v[1]);
+                System.setProperty("nx.margin", "0.5");
                 System.setProperty("nx.stiff", v[2]);
                 Config.instantMining = true;
                 Config.smoothTurns = v[3].equals("1");
