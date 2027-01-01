@@ -49,6 +49,10 @@ final class MineTest {
         c.runOnClient(mc -> mc.player.connection.sendCommand("flint record"));
         c.waitTicks(2);
         recording(check, now);
+        double coins = c.computeOnClient(mc -> Features.byId("flint").sessionCounters().get("Coins (est.)"));
+        boolean prices = c.computeOnClient(mc -> com.nablzz.addons.planner.Bazaar.instaSellValue("Flint") > 0);
+        System.out.println("[NABLZZ] profit: " + coins + " coins, real Bazaar prices " + prices);
+        check.accept(!prices || coins > 0, "the mined flint is worth coins");
         Time.nanos = nanos;
         System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining and smooth turns, " + snap + " when it snaps");
         check.accept(now > 200, "the flint macro mines at least 10 blocks a second");

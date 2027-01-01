@@ -58,6 +58,8 @@ public final class Config {
 
     // visuals
     public static boolean hud = true, boxes = true, pathLine = true;
+    /** Index in {@link com.nablzz.addons.flint.logic.Earned#SELL_AS}. */
+    public static int sellAs = 0;
     public static int hudX = 6, hudY = 6;
 
     // the mines: a box around them and a point inside to walk to

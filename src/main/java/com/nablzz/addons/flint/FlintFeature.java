@@ -5,12 +5,14 @@ import com.nablzz.addons.Feature;
 import com.nablzz.addons.NablzzAddons;
 import com.nablzz.addons.NablzzScreen;
 import com.nablzz.addons.Ui;
+import com.nablzz.addons.flint.logic.Earned;
 import com.nablzz.addons.flint.logic.Place;
 import com.nablzz.addons.flint.path.NavPath;
 import com.nablzz.addons.flint.path.Point;
 import com.nablzz.addons.flint.path.Pos;
 import com.nablzz.addons.movement.MoveMode;
 import com.nablzz.addons.movement.Movement;
+import com.nablzz.addons.planner.Fmt;
 import com.nablzz.addons.safety.Safety;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -139,11 +141,15 @@ public final class FlintFeature implements Feature {
         Config.save();
     }
 
+    private final Map<String, Double> highest = new LinkedHashMap<>();
+
     @Override
     public Map<String, Double> sessionCounters() {
         Map<String, Double> m = new LinkedHashMap<>();
-        m.put("Flint", (double) M.flintMined());
-        m.put("Gravel", (double) M.miner.blocks);
+        // the count can go back a little when gravel falls into place; the session log would take that for a new start
+        m.put("Flint", highest.merge("Flint", (double) M.flintMined(), Math::max));
+        m.put("Gravel", highest.merge("Gravel", (double) M.miner.blocks, Math::max));
+        m.put("Coins (est.)", highest.merge("Coins", M.earned.coins(), Math::max));
         m.put("Lobby changes", (double) M.swaps);
         m.put("Teleports", (double) M.hops);
         return m;
@@ -193,6 +199,8 @@ public final class FlintFeature implements Feature {
         ui.tiles(() -> new String[][]{
                 {String.format("%,d", M.flintMined()), "Flint (estimate)"},
                 {Hud.clock(M.ranMs()), "Run time"},
+                {M.earned.coins() <= 0 ? "-" : Fmt.coins(M.earned.coins()), "Profit (estimate)"},
+                {M.earned.coins() <= 0 || M.earned.perHour(M.ranMs()) < 0 ? "-" : Fmt.coins(M.earned.perHour(M.ranMs())), "Profit per hour"},
                 {mc.player == null || M.gravel() < 0 ? "-" : String.format("%,d", M.flintLeft(mc.player)), "Left in lobby"},
                 {"" + M.players.inMines(), "Players in mines"},
                 {"" + M.swaps, "Lobby changes"},
@@ -219,6 +227,9 @@ public final class FlintFeature implements Feature {
             M.readStats();
         });
         ui.info("Last", "What it read last.", () -> M.stats.result);
+        ui.section("Profit");
+        ui.choice("Sell flint as", "What the profit is counted with. Enchanted Flint takes 160 flint.", Earned.SELL_AS, () -> Config.sellAs, v -> Config.sellAs = v);
+        ui.info("Price now", "For one flint, sold to the Bazaar right away, after tax.", () -> Macro.flintPrice() <= 0 ? "no Bazaar prices yet" : String.format("%.1f coins", Macro.flintPrice()));
         ui.section("Mining Spread");
         ui.toggle("From your stats", "Off: the number below.", () -> Config.spreadAuto, v -> Config.spreadAuto = v);
         ui.dslider("Value", "Moving this turns reading it from your stats off.", 0, 2000, 5, () -> Config.spread, v -> {
@@ -280,7 +291,7 @@ public final class FlintFeature implements Feature {
 
         ui.tab("Display", "V");
         ui.section("On the game screen");
-        ui.toggle("Status panel", "Status, time and flint.", () -> Config.hud, v -> Config.hud = v);
+        ui.toggle("Status panel", "Status, time, flint and profit per hour.", () -> Config.hud, v -> Config.hud = v);
         ui.islider("Panel left", "Where it is, from the left.", 0, 100, () -> Config.hudX, v -> Config.hudX = v, "%");
         ui.islider("Panel top", "Where it is, from the top.", 0, 100, () -> Config.hudY, v -> Config.hudY = v, "%");
         ui.toggle("Gravel boxes", "Marks the gravel it is mining and going to.", () -> Config.boxes, v -> Config.boxes = v);

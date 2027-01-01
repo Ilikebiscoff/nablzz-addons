@@ -1,6 +1,7 @@
 package com.nablzz.addons.flint;
 
 import com.nablzz.addons.Features;
+import com.nablzz.addons.flint.logic.Earned;
 import com.nablzz.addons.flint.logic.LobbyRules;
 import com.nablzz.addons.flint.logic.Place;
 import com.nablzz.addons.flint.logic.Spread;
@@ -8,6 +9,7 @@ import com.nablzz.addons.flint.path.Point;
 import com.nablzz.addons.flint.path.Pos;
 import com.nablzz.addons.flint.path.Steering;
 import com.nablzz.addons.movement.Mover;
+import com.nablzz.addons.planner.Bazaar;
 import com.nablzz.addons.safety.Safety;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -89,6 +91,7 @@ public final class Macro {
 
     /** Flint mined, estimated from the blocks that went and the Mining Fortune. */
     private double flint;
+    final Earned earned = new Earned();
     private int blocksCounted;
 
     // respawns, for the dev report
@@ -659,8 +662,16 @@ public final class Macro {
 
     /** Turns the blocks that went since the last call into flint. */
     private void countFlint(LocalPlayer p) {
-        flint += (miner.blocks - blocksCounted) * flintPerBlock(p) * (1 + Math.max(0, Config.fortune) / 100);
+        if (miner.blocks == blocksCounted) return;
+        double more = (miner.blocks - blocksCounted) * flintPerBlock(p) * (1 + Math.max(0, Config.fortune) / 100);
+        flint += more;
+        earned.add(more, flintPrice());
         blocksCounted = miner.blocks;
+    }
+
+    /** Coins for one flint sold to the Bazaar right away, after tax; 0 while there are no prices. */
+    static double flintPrice() {
+        return Earned.price(Config.sellAs, Bazaar.instaSellValue("Flint"), Bazaar.instaSellValue("Enchanted Flint"));
     }
 
     int flintMined() {

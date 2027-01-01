@@ -2,6 +2,7 @@ package com.nablzz.addons.flint;
 
 import com.nablzz.addons.NablzzScreen;
 import com.nablzz.addons.Ui;
+import com.nablzz.addons.planner.Fmt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -21,6 +22,8 @@ final class Hud {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Time", clock(m.ranMs())});
         rows.add(new String[]{"Flint", String.format("~%,d", flint) + (hours > 0.015 ? String.format("  (%,d/h)", (int) (flint / hours)) : "")});
+        double profit = m.earned.coins(), perHour = m.earned.perHour(m.ranMs());
+        rows.add(new String[]{"Profit", profit <= 0 ? "-" : "~" + Fmt.coins(profit) + (perHour < 0 ? "" : "  (" + Fmt.coins(perHour) + "/h)")});
         rows.add(new String[]{"Left in lobby", left < 0 ? "-" : String.format("%,d", left)});
         rows.add(new String[]{"Players in mines", "" + m.players.inMines()});
         if (Config.sword) {
