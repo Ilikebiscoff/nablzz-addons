@@ -28,6 +28,25 @@ public final class Spread {
         return n;
     }
 
+    /** Gravel in the 26 places around {@code p}; the spread takes its blocks there, touching or not. */
+    public static int around(Pos p, Predicate<Pos> gravel) {
+        int n = 0;
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++) if ((x | y | z) != 0 && gravel.test(p.offset(x, y, z))) n++;
+        return n;
+    }
+
+    /** What is left to gain from a block close to one that was just hit: the spread of that one takes the same gravel. */
+    public static double apart(Pos p, Iterable<Pos> hit) {
+        double left = 1;
+        for (Pos h : hit) {
+            int d = Math.max(Math.abs(p.x() - h.x()), Math.max(Math.abs(p.y() - h.y()), Math.abs(p.z() - h.z())));
+            if (d <= 2) left *= d <= 1 ? 0.35 : 0.7;
+        }
+        return left;
+    }
+
     /** The blocks that are sure to go together with {@code mined} (which is not in the result). */
     public static Set<Pos> expected(Pos mined, double spread, Predicate<Pos> gravel, int feetY, boolean lookingDown) {
         int left = (int) (Math.max(0, spread) / 100);

@@ -48,6 +48,13 @@ public final class NablzzClientTest implements FabricClientGameTest {
                 context.setScreen(() -> null);
             }
             if (part.isEmpty() || part.equals("mine")) MineTest.run(context, world, NablzzClientTest::check);
+            String learned = "learn=true,wide=true,apart=true,run=true", plain = "learn=false,wide=false,apart=false,run=false";
+            if (part.startsWith("rec")) MinesTest.run(context, world, NablzzClientTest::check, switch (part) {
+                case "rec1" -> new String[]{plain, "learn=true,wide=false,apart=false,run=false"};
+                case "rec2" -> new String[]{"learn=true,wide=true,apart=false,run=false", learned};
+                case "rec3" -> new String[]{"learn=true,wide=true,apart=true,run=false", plain};
+                default -> new String[]{learned, "learn=false,wide=false,apart=false,run=true"};
+            });
             // last: it changes the settings
             if (part.isEmpty()) new ClickTest(context, NablzzClientTest::check, 0, 1).run();
             else if (part.startsWith("click")) new ClickTest(context, NablzzClientTest::check, part.charAt(5) - '1', 3).run();

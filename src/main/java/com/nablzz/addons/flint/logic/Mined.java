@@ -45,6 +45,23 @@ public final class Mined {
         }
     }
 
+    private final java.util.ArrayDeque<Integer> sizes = new java.util.ArrayDeque<>();
+    private double perBreak;
+
+    /** So many blocks went in the same tick. */
+    public void went(int blocks) {
+        sizes.add(blocks);
+        if (sizes.size() > 40) sizes.poll();
+        if (sizes.size() < 15) return;
+        // several hits can land in one tick, so not the average but a low one of them
+        perBreak = sizes.stream().sorted().skip(sizes.size() / 4).findFirst().orElse(1);
+    }
+
+    /** Blocks that go with one hit as seen in the game, 0 before enough were seen. */
+    public double perBreak() {
+        return perBreak;
+    }
+
     /** Whether hitting a block once is enough here, as far as we know. */
     public boolean instantWorks(long now) {
         return now >= restUntil;

@@ -58,6 +58,8 @@ final class Walk {
     private String stats = "no plan yet";
     private long worstMs;
     int plans, stuckCount;
+    /** Mining Spread to plan with. */
+    volatile double spread;
 
     Walk(Aim aim) {
         this.aim = aim;
@@ -128,7 +130,7 @@ final class Walk {
         Point start = new Point(p.getX(), p.getY(), p.getZ());
         Set<Pos> keep = stand == null ? Set.of() : Set.copyOf(stand.targets());
         Set<Pos> away = Set.copyOf(avoid.keySet());
-        var options = new PlanRequest.Options(Config.reach, Config.spread, Config.gapJumps, 3, 3);
+        var options = new PlanRequest.Options(Config.reach, spread, Config.gapJumps, 3, 3);
         thread.execute(() -> {
             try {
                 long t = System.nanoTime();

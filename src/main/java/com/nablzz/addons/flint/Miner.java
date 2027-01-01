@@ -31,10 +31,12 @@ final class Miner {
     private static final double[][] ON_SIDE = {{0, 0}, {0.28, 0.28}, {-0.28, 0.28}, {0.28, -0.28}, {-0.28, -0.28}};
 
     private final Aim aim;
-    private final Map<Pos, Long> skip = new HashMap<>();
+    private final Map<Pos, Long> skip = new HashMap<>(), justHit = new HashMap<>();
+    /** So long the spread of a hit block may still be on its way. */
+    private static final long HIT_MS = 300;
     /** Gravel in a box around where we stood a moment ago, to see how much of it went. */
     private BlockPos boxAt;
-    private int boxGravel;
+    private int boxGravel, lastTick;
     private long boxSince;
     private static final int BOX = 6;
     private final Mined mined = new Mined();
@@ -81,7 +83,7 @@ final class Miner {
 
     String stats() {
         return targets + " aimed at, " + blocks + " gone, " + String.format("%.2f", targets == 0 ? 0 : (double) blocks / targets)
-                + " per block mined (spread " + (int) Config.spread + " expects " + Spread.blocksPerBreak(Config.spread) + "), "
+                + " per block mined (spread " + (int) Config.spread + " expects " + Spread.blocksPerBreak(Config.spread) + ", seen " + mined.perBreak() + "), "
                 + Math.round(breakMs) + " ms per block, " + gaveUp + " given up; time: "
                 + share(digging) + " digging, " + share(turning) + " turning, " + share(walking) + " nothing in reach; mined gravel becomes " + became;
     }
@@ -153,6 +155,7 @@ final class Miner {
     private void leave(Minecraft mc, long now) {
         targets++;
         if (!gravel(mc, target.offset(0, 1, 0))) mined.hit(target, now);
+        justHit.put(target, now);
         skip.put(target, now - SKIP_MS + Mined.WAIT_MS + 100); // if it is still there then, it is mined again
         breakMs = breakMs == 0 ? now - since : breakMs * 0.9 + (now - since) * 0.1;
         target = null;
@@ -180,6 +183,8 @@ final class Miner {
 
     private void pick(Minecraft mc, LocalPlayer p, WorldView.Grid g, long now) {
         record Scored(Pos pos, double score) {}
+        double spread = spread();
+        justHit.values().removeIf(t -> now - t > HIT_MS);
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1);
         int feet = p.blockPosition().getY(), r = (int) Math.ceil(Config.reach) + 1;
         BlockPos c = BlockPos.containing(eye);
@@ -194,9 +199,11 @@ final class Miner {
                     if (dist > Config.reach + 0.4 || skip.containsKey(b) || underFeet(p, b)) continue;
                     int above = 0;
                     while (above < 4 && g.gravel(x, y + 1 + above, z)) above++;
-                    int near = Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
+                    boolean wide = spread >= 200 && Boolean.getBoolean("nx.wide");
+                    int near = wide ? Spread.around(b, q -> g.gravel(q.x(), q.y(), q.z())) : Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
                     double angle = TargetScore.angle(look.x, look.y, look.z, dx, dy, dz);
-                    list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), Config.spread, Config.quickMining)));
+                    list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), spread, Config.quickMining)
+                            * (spread >= 200 && Boolean.getBoolean("nx.apart") ? Spread.apart(b, justHit.keySet()) : 1)));
                 }
         list.sort(Comparator.comparingDouble(Scored::score).reversed());
         inReach = 0;
@@ -222,11 +229,21 @@ final class Miner {
         return b.y() < p.blockPosition().getY() && Math.abs(b.x() + 0.5 - p.getX()) < 0.9 && Math.abs(b.z() + 0.5 - p.getZ()) < 0.9;
     }
 
+    /** Mining Spread: from the stats, or what the game really does when that is more. */
+    double spread() {
+        return Boolean.getBoolean("nx.learn") ? Math.max(Config.spread, (mined.perBreak() - 1) * 100) : Config.spread;
+    }
+
     private void count(Minecraft mc, LocalPlayer p, long now) {
+        if (boxAt != null) {
+            int n = gravelAround(mc, boxAt);
+            if (n < lastTick) mined.went(lastTick - n);
+            lastTick = n;
+        }
         if (boxAt != null && now - boxSince < 500) return;
         if (boxAt != null) blocks += mined.mined(boxGravel, gravelAround(mc, boxAt));
         boxAt = p.blockPosition().immutable();
-        boxGravel = gravelAround(mc, boxAt);
+        boxGravel = lastTick = gravelAround(mc, boxAt);
         boxSince = now;
     }
 

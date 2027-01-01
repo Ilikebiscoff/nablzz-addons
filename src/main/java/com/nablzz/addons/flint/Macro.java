@@ -516,6 +516,7 @@ public final class Macro {
 
     private void work(Minecraft mc, LocalPlayer p, WorldView.Grid g, long now) {
         List<Point> others = Walk.obstacles(mc, p);
+        walk.spread = miner.spread();
         walk.mine(p, g, others, now);
         if (hopping && hop(mc, p, g, List.of())) return; // it finishes what it began before we look at gravel again
         boolean arrived = walk.stand() != null && at(p).distance(new Point(walk.stand().feet().x() + 0.5, walk.stand().feet().y(), walk.stand().feet().z() + 0.5)) < 0.9;
@@ -548,9 +549,9 @@ public final class Macro {
         // only on the way to gravel, never from a place where there is some to mine
         if (!digging && !sword && !arrived && walk.stand() != null && hop(mc, p, g, List.of())) return;
         // blocks to mine from here before moving on, counting what the spread takes along
-        double left = miner.inReach() / Spread.blocksPerBreak(Config.spread);
+        double left = miner.inReach() / Spread.blocksPerBreak(miner.spread());
         double limit = !digging ? 1 : left > 9 ? 0 : left > 4 ? 0.35 : left > 1.5 ? 0.6 : 0.85;
-        if (digging && miner.instant(now)) limit = left > 12 ? 0.3 : left > 5 ? 0.7 : 1; // they are gone in a moment
+        if (digging && miner.instant(now)) limit = Boolean.getBoolean("nx.run") ? 1 : left > 12 ? 0.3 : left > 5 ? 0.7 : 1; // they are gone in a moment
         status = digging ? (limit == 0 ? "Mining" : "Mining and walking") : "Walking to gravel";
         move(mc, p, g, others, !digging, limit, now);
     }
