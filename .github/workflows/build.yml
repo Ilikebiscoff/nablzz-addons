@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [mine1, mine2, mine3, mine4, mine5, mine6]
+        part: [pages, mine, click1, click2, click3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

@@ -1,6 +1,5 @@
 package com.nablzz.addons.flint;
 
-import com.nablzz.addons.flint.logic.AimPoint;
 import com.nablzz.addons.flint.logic.Mined;
 import com.nablzz.addons.flint.logic.Spread;
 import com.nablzz.addons.flint.logic.TargetScore;
@@ -27,9 +26,6 @@ final class Miner {
     private static final long GIVE_UP_MS = 3000, SKIP_MS = 15_000;
     /** How many of the best blocks get a line-of-sight check before settling. */
     private static final int CHECKS = 14;
-
-    /** How far from the edge of a block to aim. */
-    private static final double SMOOTH_MARGIN = 0.25, SNAP_MARGIN = 0.08;
 
     /** Places on a side to look at, from its middle: the middle first, then towards the corners. */
     private static final double[][] ON_SIDE = {{0, 0}, {0.28, 0.28}, {-0.28, 0.28}, {0.28, -0.28}, {-0.28, -0.28}};
@@ -199,8 +195,7 @@ final class Miner {
                     int above = 0;
                     while (above < 4 && g.gravel(x, y + 1 + above, z)) above++;
                     int near = Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
-                    double angle = Math.max(0, TargetScore.angle(look.x, look.y, look.z, dx, dy, dz)
-                            - Math.toDegrees(Math.atan2(Double.parseDouble(System.getProperty("nx.edge", "0")), dist))); // to its edge, not its middle
+                    double angle = TargetScore.angle(look.x, look.y, look.z, dx, dy, dz);
                     list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), Config.spread, Config.quickMining)));
                 }
         list.sort(Comparator.comparingDouble(Scored::score).reversed());
@@ -219,7 +214,7 @@ final class Miner {
             point = at;
             since = now;
             digSince = 0;
-        }
+            }
         if (list.size() > CHECKS) inReach += (list.size() - CHECKS) / 2; // a fair guess for the ones not checked
     }
 
@@ -251,7 +246,7 @@ final class Miner {
     }
 
     /** A point on the side that faces us most: its middle, or a place next to it, or null when the block is hidden or too far. */
-    private Vec3 facingPoint(Minecraft mc, LocalPlayer p, Pos b) {
+    private Vec3 visiblePoint(Minecraft mc, LocalPlayer p, Pos b) {
         Vec3 eye = p.getEyePosition();
         int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
         double cx = b.x() + 0.5, cy = b.y() + 0.5, cz = b.z() + 0.5;
@@ -267,33 +262,6 @@ final class Miner {
                 if (eye.distanceTo(at) > Config.reach || !visible(mc, p, b, at)) continue;
                 best = at;
                 bestFacing = facing;
-                break;
-            }
-        }
-        return best;
-    }
-
-    /** The place on the block that needs the smallest turn, or null when the block is hidden or too far. */
-    private Vec3 visiblePoint(Minecraft mc, LocalPlayer p, Pos b) {
-        Vec3 eye = p.getEyePosition(), view = p.getViewVector(1);
-        double[] look = {view.x, view.y, view.z}, c = {b.x() + 0.5 - eye.x, b.y() + 0.5 - eye.y, b.z() + 0.5 - eye.z};
-        if (Boolean.getBoolean("nx.facing")) return facingPoint(mc, p, b);
-        // a smooth turn slows down towards its end, so it aims a little further in and crosses the edge at speed
-        double margin = Double.parseDouble(System.getProperty("nx.margin", "0.4"));
-        Vec3 best = null;
-        double least = 1000;
-        for (int axis = 0; axis < 3; axis++) {
-            if (Math.abs(c[axis]) < 0.55) continue; // both sides along this axis are edge on or turned away
-            double[] mid = c.clone();
-            mid[axis] -= Math.signum(c[axis]) * 0.5;
-            for (double[] o : AimPoint.onSide(mid, axis, look, margin)) {
-                double turn = AimPoint.off(look, o);
-                if (turn >= least) continue;
-                if (Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) > Config.reach) continue;
-                Vec3 at = eye.add(o[0], o[1], o[2]);
-                if (!visible(mc, p, b, at)) continue;
-                best = at;
-                least = turn;
                 break;
             }
         }

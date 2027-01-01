@@ -14,6 +14,9 @@ Nothing in 3.0 has been played on Hypixel by us; only say what CI showed.
 - **Screen** (`NablzzScreen`): module 0 is the start page (`drawHome`), then one module per feature, then General. Features only use its `Builder`. `Island` says where the player is (tab list "Area:", else the sidebar). Grouping and folded groups are in `Prefs`.
 - **Safety** (`safety/`, `mixin/`): one global section. Detect an event, stop ALL macros, alert the player, panic key. Macros announce their own warps and menus with `expectTeleport` / `expectScreen`, and report giving up with `trigger(MACRO_PROBLEM, ..)`. Scope limit: never anything that imitates a human to fool staff or anti-cheat (no auto replies, fake reactions, "human" breaks).
 - **Movement** (`movement/`): one setting per macro, walk / etherwarp / instant transmission / mix. `Mover` does the teleports and says WALK, BUSY or MOVED each tick. Defaults: etherwarp for minerzombie and mudworm, walk for mushroom and flint.
+- **Flint speed** (measured by `MineTest`, 20 s of game time, +-10): aiming at the edge of the next block nearest to the crosshair is SLOWER (168-285) than turning towards the middle of its most visible side and hitting as soon as the crosshair touches it (320-340). Turn stiffness 3.2 instead of 2.5: 374-385. Snapping: 390-410.
+- **Flint recorder** (`flint/Recorder`, `/flint record`): one file per lobby in `config/nablzz-recordings`, format in `logic/RecordingText`. Use recordings for block order, standing places and timing only.
+- CI runs the client test in parts next to each other (`NABLZZ_TEST`).
 - Tests: `gradle build` runs the unit tests, `gradle runClientGameTest` opens the pages in a real client (CI does both).
 
 ## Rules the user set
