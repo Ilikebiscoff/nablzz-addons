@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rec1, rec2, rec3, rec4]
+        part: [rec1, rec2, rec3, rec4, rec5, rec6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

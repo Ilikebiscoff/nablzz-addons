@@ -101,7 +101,7 @@ final class Walk {
     /** Walk to the best places to mine. */
     void mine(LocalPlayer p, WorldView.Grid g, List<Point> obstacles, long now) {
         if (goal != null) reset();
-        if (stand != null && stand.targets().stream().noneMatch(t -> g.gravel(t.x(), t.y(), t.z()))) {
+        if (stand != null && stand.targets().stream().filter(t -> g.gravel(t.x(), t.y(), t.z())).count() <= stand.targets().size() * Double.parseDouble(System.getProperty("nx.leave", "0"))) {
             stand = null;
             urgent = true;
         }

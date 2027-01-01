@@ -16,7 +16,7 @@ public final class TargetScore {
     /** @param quick turning costs more than it seems, so stay near the crosshair */
     public static double score(Candidate c, double spread, boolean quick) {
         double blocks = Math.min(1 + c.neighbours(), Spread.blocksPerBreak(spread));
-        double effort = 1 + c.angle() / (quick ? 18 : 35) + c.distance() / 12 + Math.min(4, c.above()) * 0.45 + (c.belowFeet() ? 6 : 0);
+        double effort = 1 + c.angle() / (quick ? Double.parseDouble(System.getProperty("nx.turn", "18")) : 35) + c.distance() / 12 + Math.min(4, c.above()) * 0.45 + (c.belowFeet() ? 6 : 0);
         return blocks / effort;
     }
 

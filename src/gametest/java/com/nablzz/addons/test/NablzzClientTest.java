@@ -48,13 +48,11 @@ public final class NablzzClientTest implements FabricClientGameTest {
                 context.setScreen(() -> null);
             }
             if (part.isEmpty() || part.equals("mine")) MineTest.run(context, world, NablzzClientTest::check);
-            String learned = "learn=true,wide=true,apart=true,run=true", plain = "learn=false,wide=false,apart=false,run=false";
-            if (part.startsWith("rec")) MinesTest.run(context, world, NablzzClientTest::check, switch (part) {
-                case "rec1" -> new String[]{plain, "learn=true,wide=false,apart=false,run=false"};
-                case "rec2" -> new String[]{"learn=true,wide=true,apart=false,run=false", learned};
-                case "rec3" -> new String[]{"learn=true,wide=true,apart=true,run=false", plain};
-                default -> new String[]{learned, "learn=false,wide=false,apart=false,run=true"};
-            });
+            if (part.startsWith("rec")) {
+                String d = "a1=.35,a2=.7,turn=18,settle=3,break=.7,leave=0,";
+                MinesTest.run(context, world, NablzzClientTest::check, new String[][]{{d, d + "leave=.3"}, {d + "a1=.1,a2=.5", d + "a1=.1,a2=.8"}, {d + "settle=1,break=.3", d + "settle=1,break=.3,leave=.3"},
+                        {d + "turn=10", d + "turn=30"}, {d + "settle=6,break=.3", d + "a1=.1,a2=.5,settle=1,break=.3,leave=.3"}, {d + "leave=.5", d + "a1=.1,a2=.5,leave=.3"}}[part.charAt(3) - '1']);
+            }
             // last: it changes the settings
             if (part.isEmpty()) new ClickTest(context, NablzzClientTest::check, 0, 1).run();
             else if (part.startsWith("click")) new ClickTest(context, NablzzClientTest::check, part.charAt(5) - '1', 3).run();

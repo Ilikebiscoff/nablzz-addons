@@ -42,7 +42,7 @@ public final class Spread {
         double left = 1;
         for (Pos h : hit) {
             int d = Math.max(Math.abs(p.x() - h.x()), Math.max(Math.abs(p.y() - h.y()), Math.abs(p.z() - h.z())));
-            if (d <= 2) left *= d <= 1 ? 0.35 : 0.7;
+            if (d <= 2) left *= d <= 1 ? Double.parseDouble(System.getProperty("nx.a1", ".35")) : Double.parseDouble(System.getProperty("nx.a2", ".7"));
         }
         return left;
     }
