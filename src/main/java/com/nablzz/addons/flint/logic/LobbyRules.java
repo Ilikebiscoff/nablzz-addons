@@ -14,7 +14,7 @@ public final class LobbyRules {
 
     public record Leave(Reason reason, String text) {}
 
-    private static final long PLAYERS_MS = 5000, FLINT_MS = 3000;
+    private static final long PLAYERS_MS = 5000, ARRIVAL_MS = 400, FLINT_MS = 3000;
 
     private long crowdedSince = -1, poorSince = -1;
 
@@ -24,10 +24,15 @@ public final class LobbyRules {
 
     /** A reason to leave now, or null. Crowds and low flint must last a moment so one odd reading does not count. */
     public Leave check(Settings s, Seen v, long now) {
+        return check(s, v, now, false);
+    }
+
+    /** @param arriving just came to this lobby: nothing is lost by leaving, so a crowd counts almost at once */
+    public Leave check(Settings s, Seen v, long now, boolean arriving) {
         if (s.avoidOn && v.listed != null) return new Leave(Reason.AVOIDED, v.listed + " is in this lobby");
 
         crowdedSince = s.maxPlayersOn && v.players > s.maxPlayers ? (crowdedSince < 0 ? now : crowdedSince) : -1;
-        if (crowdedSince >= 0 && now - crowdedSince >= PLAYERS_MS)
+        if (crowdedSince >= 0 && now - crowdedSince >= (arriving ? ARRIVAL_MS : PLAYERS_MS))
             return new Leave(Reason.PLAYERS, v.players + " players in the mines (maximum " + s.maxPlayers + ")");
 
         boolean poor = !s.stay && s.minFlintOn && v.flint >= 0 && v.flint < s.minFlint;

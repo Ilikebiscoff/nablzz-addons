@@ -17,9 +17,13 @@ import java.util.function.Function;
 final class ClickTest {
     private final ClientGameTestContext c;
     private final BiConsumer<Boolean, String> check;
+    /** This part of how many does every n-th control. */
+    private final int part, parts;
     private int fine;
 
-    ClickTest(ClientGameTestContext c, BiConsumer<Boolean, String> check) {
+    ClickTest(ClientGameTestContext c, BiConsumer<Boolean, String> check, int part, int parts) {
+        this.part = part;
+        this.parts = parts;
         this.c = c;
         this.check = check;
     }
@@ -29,14 +33,15 @@ final class ClickTest {
             mc.options.guiScale().set(3); // smaller pages than in the photos: most controls have to be scrolled to
             mc.resizeGui();
         });
-        home();
-        pagesAndTabs();
+        if (part == 0) home();
+        if (part == parts - 1) pagesAndTabs();
         fresh();
         c.getInput().pressKey(InputConstants.KEY_ESCAPE);
         c.waitTicks(3);
         check.accept(c.computeOnClient(mc -> mc.gui.screen() == null), "Escape closes the menu");
         fresh();
-        List<Control> all = get(NablzzScreen::controls);
+        List<Control> every = get(NablzzScreen::controls);
+        List<Control> all = java.util.stream.IntStream.range(0, every.size()).filter(i -> i % parts == part).mapToObj(every::get).toList();
         for (Control k : all) {
             try {
                 control(k);

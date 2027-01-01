@@ -92,6 +92,9 @@ class LogicTest {
 
     @Test
     void switchedOffRulesNeverFire() {
+        LobbyRules fresh = new LobbyRules();
+        assertNull(fresh.check(SWAP, seen(-1, 3, null), 0, true));
+        assertEquals(LobbyRules.Reason.PLAYERS, fresh.check(SWAP, seen(-1, 3, null), 400, true).reason());
         var off = new LobbyRules.Settings(false, false, 150, false, 2, false);
         assertNull(after(off, seen(0, 50, "Eve"), 60_000));
     }

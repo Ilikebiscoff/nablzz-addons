@@ -28,7 +28,11 @@ import java.util.regex.Pattern;
 public final class Macro {
     public static final Macro INSTANCE = new Macro();
 
-    private static final long COMMAND_GAP_MS = 5000, ARRIVE_MS = 15_000, SETTLE_MS = 1500, COUNT_MS = 2500;
+    private static final long COMMAND_GAP_MS = 5000, ARRIVE_MS = 15_000, SETTLE_MS = 700, COUNT_MS = 2500;
+    /** After a command that worked the next one can follow sooner; Hypixel refuses warps that come faster than this. */
+    private static final long NEXT_COMMAND_MS = 3200;
+    /** So long after reaching the mines a lobby is still new: it can be left at once, without the swap cooldown. */
+    private static final long NEW_LOBBY_MS = 15_000;
     private static final int MAX_COMMAND_TRIES = 6;
     private static final Pattern NO_WARP = Pattern.compile("(?i)(haven't unlocked|not unlocked|don't have access|must unlock|need .*scroll).*");
     private static final Pattern RESTART = Pattern.compile("(?i)(server (is )?(closing|restarting)|will restart (in|soon)|evacuating|being closed).*");
@@ -41,7 +45,7 @@ public final class Macro {
     final StatReader stats = new StatReader();
     final SpeedBoost boost = new SpeedBoost();
     final Route route = new Route();
-    private final LobbyRules rules = new LobbyRules();
+    private final LobbyRules rules = new LobbyRules(), arrival = new LobbyRules();
     final Mover mover = new Mover(FlintFeature.ID);
 
     private boolean running;
@@ -155,6 +159,7 @@ public final class Macro {
         aim.release();
         players.reset();
         rules.reset();
+        arrival.reset();
         world.clear();
         gravel = -1;
         minesSince = noGravelSince = 0;
@@ -238,6 +243,7 @@ public final class Macro {
             if (at.inDen() != place.inDen() || !at.inDen()) placeSince = now;
             place = at;
         }
+        if (place.inDen() && !leaving && tooManyHere(mc, p, now)) return; // before anything else in a new lobby
         if (now - placeSince < SETTLE_MS) {
             status = "Arriving";
             idle(mc);
@@ -305,7 +311,8 @@ public final class Macro {
 
     /** Sends a command that takes us somewhere, not too often, and gives up after a few tries that change nothing. */
     private void command(Minecraft mc, String cmd, long now) {
-        if (now - lastCommand < COMMAND_GAP_MS + (long) tries * 2000) return;
+        boolean worked = placeSince > lastCommand; // it took us somewhere
+        if (now - lastCommand < (worked ? NEXT_COMMAND_MS : COMMAND_GAP_MS + (long) tries * 2000)) return;
         if (tries >= MAX_COMMAND_TRIES) {
             stop("/" + cmd + " did not work " + tries + " times");
             return;
@@ -352,7 +359,7 @@ public final class Macro {
             gravel = g.countGravel();
             watchRespawns(g, now);
         }
-        players.tick(mc, p, now);
+        if (!newHere(now)) players.tick(mc, p, now); // else it was done above
         if (place == Place.MINES) growMines(p.blockPosition());
         boolean inMines = place == Place.MINES || at(p).distance(entrance()) < 6;
         if (minesSince == 0 && !inMines) {
@@ -368,14 +375,33 @@ public final class Macro {
             Chat.log("in the mines after " + (now - placeSince) / 1000 + " s, " + gravel + " gravel loaded, " + players.inMines() + " players");
         }
         boolean counted = world.ready() && now - minesSince > COUNT_MS;
-        LobbyRules.Leave why = rules.check(new LobbyRules.Settings(Config.stayInLobby, Config.minFlintOn, Config.minFlint, Config.maxPlayersOn,
-                Config.maxPlayers, Config.blacklistOn),
+        LobbyRules.Leave why = rules.check(settings(),
                 new LobbyRules.Seen(counted ? flintLeft(p) : -1, players.inMines(), listed), now);
         if (Config.checkPeople && (checkSince != 0 || why != null && why.reason() == LobbyRules.Reason.PLAYERS
                 && now >= lastSwap + Config.swapCooldown * 1000L)
                 && (why == null || why.reason() == LobbyRules.Reason.PLAYERS) && lookForPeople(mc, p, g, now)) return;
         if (why != null && tryLeave(why, now)) return;
         work(mc, p, g, now);
+    }
+
+    private static LobbyRules.Settings settings() {
+        return new LobbyRules.Settings(Config.stayInLobby, Config.minFlintOn, Config.minFlint, Config.maxPlayersOn, Config.maxPlayers, Config.blacklistOn);
+    }
+
+    /** On the way to the mines, or there for only a moment. */
+    private boolean newHere(long now) {
+        return minesSince == 0 || now - minesSince < NEW_LOBBY_MS;
+    }
+
+    /** Every tick from the first one in a new lobby: leaves when it is too full or somebody of the avoid list is in it. */
+    private boolean tooManyHere(Minecraft mc, LocalPlayer p, long now) {
+        if (!newHere(now)) return false;
+        players.tick(mc, p, now);
+        LobbyRules.Leave why = arrival.check(settings(), new LobbyRules.Seen(-1, players.inMines(), Players.listed(mc)), now, true);
+        if (why == null || lastSwap != 0 && now - lastSwap < NEXT_COMMAND_MS) return false;
+        Chat.log("new lobby refused " + (now - placeSince) + " ms after arriving");
+        leave(why.text(), false);
+        return true;
     }
 
     /**

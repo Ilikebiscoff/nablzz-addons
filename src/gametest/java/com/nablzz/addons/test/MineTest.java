@@ -44,13 +44,30 @@ final class MineTest {
         Config.smoothTurns = false;
         double snap = mine(c, w, check);
         Config.smoothTurns = true;
+        c.runOnClient(mc -> mc.player.connection.sendCommand("flint record"));
         double now = mine(c, w, check);
+        c.runOnClient(mc -> mc.player.connection.sendCommand("flint record"));
+        c.waitTicks(2);
+        recording(check, now);
         Time.nanos = nanos;
         System.out.println("[NABLZZ] gravel in " + TICKS / 20 + " s of game time: " + before + " the way of 3.1.1, " + now + " with instant mining and smooth turns, " + snap + " when it snaps");
         check.accept(now > 200, "the flint macro mines at least 10 blocks a second");
         check.accept(now > before * 1.3, "instant mining is clearly faster");
         if (now <= 200) System.out.println(c.computeOnClient(Report::build));
         w.getServer().runCommand("gamemode creative @a");
+    }
+
+    /** The recorder ran while the macro mined: the file must hold that. */
+    private static void recording(BiConsumer<Boolean, String> check, double mined) {
+        try (var files = java.nio.file.Files.list(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("nablzz-recordings"))) {
+            var lines = java.nio.file.Files.readAllLines(files.max(java.util.Comparator.naturalOrder()).orElseThrow());
+            long ticks = lines.stream().filter(l -> l.startsWith("T,")).count(), gone = lines.stream().filter(l -> l.startsWith("B,")).count();
+            System.out.println("[NABLZZ]   recording: " + lines.size() + " lines, " + ticks + " ticks, " + gone + " blocks; " + lines.get(0) + " ... " + lines.getLast());
+            check.accept(lines.get(0).startsWith("H,1,") && lines.getLast().startsWith("E,"), "the recording has a beginning and an end");
+            check.accept(ticks >= TICKS && gone > mined * 0.7, "the recording holds the mining");
+        } catch (java.io.IOException e) {
+            check.accept(false, "the recording can be read: " + e);
+        }
     }
 
     private static double mine(ClientGameTestContext c, TestSingleplayerContext w, BiConsumer<Boolean, String> check) {

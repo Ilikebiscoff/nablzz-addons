@@ -1,5 +1,6 @@
 package com.nablzz.addons.flint;
 
+import com.nablzz.addons.flint.logic.AimPoint;
 import com.nablzz.addons.flint.logic.Mined;
 import com.nablzz.addons.flint.logic.Spread;
 import com.nablzz.addons.flint.logic.TargetScore;
@@ -27,8 +28,8 @@ final class Miner {
     /** How many of the best blocks get a line-of-sight check before settling. */
     private static final int CHECKS = 14;
 
-    /** Places on a side to look at, from its middle: the middle first, then towards the corners. */
-    private static final double[][] ON_SIDE = {{0, 0}, {0.28, 0.28}, {-0.28, 0.28}, {0.28, -0.28}, {-0.28, -0.28}};
+    /** How far from the edge of a block to aim. */
+    private static final double SMOOTH_MARGIN = 0.25, SNAP_MARGIN = 0.08;
 
     private final Aim aim;
     private final Map<Pos, Long> skip = new HashMap<>();
@@ -195,7 +196,8 @@ final class Miner {
                     int above = 0;
                     while (above < 4 && g.gravel(x, y + 1 + above, z)) above++;
                     int near = Spread.neighbours(b, q -> g.gravel(q.x(), q.y(), q.z()));
-                    double angle = TargetScore.angle(look.x, look.y, look.z, dx, dy, dz);
+                    double angle = Math.max(0, TargetScore.angle(look.x, look.y, look.z, dx, dy, dz)
+                            - Math.toDegrees(Math.atan2(0.4, dist))); // to its edge, not its middle
                     list.add(new Scored(b, TargetScore.score(new TargetScore.Candidate(angle, dist, above, near, y < feet), Config.spread, Config.quickMining)));
                 }
         list.sort(Comparator.comparingDouble(Scored::score).reversed());
@@ -214,7 +216,7 @@ final class Miner {
             point = at;
             since = now;
             digSince = 0;
-            }
+        }
         if (list.size() > CHECKS) inReach += (list.size() - CHECKS) / 2; // a fair guess for the ones not checked
     }
 
@@ -245,23 +247,26 @@ final class Miner {
         return hit.getType() == HitResult.Type.BLOCK && h.getX() == b.x() && h.getY() == b.y() && h.getZ() == b.z();
     }
 
-    /** A point on the side that faces us most: its middle, or a place next to it, or null when the block is hidden or too far. */
+    /** The place on the block that needs the smallest turn, or null when the block is hidden or too far. */
     private Vec3 visiblePoint(Minecraft mc, LocalPlayer p, Pos b) {
-        Vec3 eye = p.getEyePosition();
-        int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
-        double cx = b.x() + 0.5, cy = b.y() + 0.5, cz = b.z() + 0.5;
+        Vec3 eye = p.getEyePosition(), view = p.getViewVector(1);
+        double[] look = {view.x, view.y, view.z}, c = {b.x() + 0.5 - eye.x, b.y() + 0.5 - eye.y, b.z() + 0.5 - eye.z};
+        // a smooth turn slows down towards its end, so it aims a little further in and crosses the edge at speed
+        double margin = Config.smoothTurns ? SMOOTH_MARGIN : SNAP_MARGIN;
         Vec3 best = null;
-        double bestFacing = 0.05;
-        for (int[] s : sides) {
-            Vec3 mid = new Vec3(cx + s[0] * 0.5, cy + s[1] * 0.5, cz + s[2] * 0.5);
-            Vec3 to = eye.subtract(mid);
-            double facing = (to.x * s[0] + to.y * s[1] + to.z * s[2]) / Math.max(0.01, to.length());
-            if (facing <= bestFacing) continue;
-            for (double[] o : ON_SIDE) {
-                Vec3 at = s[1] != 0 ? mid.add(o[0], 0, o[1]) : s[0] != 0 ? mid.add(0, o[0], o[1]) : mid.add(o[0], o[1], 0);
-                if (eye.distanceTo(at) > Config.reach || !visible(mc, p, b, at)) continue;
+        double least = 1000;
+        for (int axis = 0; axis < 3; axis++) {
+            if (Math.abs(c[axis]) < 0.55) continue; // both sides along this axis are edge on or turned away
+            double[] mid = c.clone();
+            mid[axis] -= Math.signum(c[axis]) * 0.5;
+            for (double[] o : AimPoint.onSide(mid, axis, look, margin)) {
+                double turn = AimPoint.off(look, o);
+                if (turn >= least) break; // they only get worse
+                if (Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) > Config.reach) continue;
+                Vec3 at = eye.add(o[0], o[1], o[2]);
+                if (!visible(mc, p, b, at)) continue;
                 best = at;
-                bestFacing = facing;
+                least = turn;
                 break;
             }
         }

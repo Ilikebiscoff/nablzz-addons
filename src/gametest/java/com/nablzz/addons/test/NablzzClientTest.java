@@ -39,12 +39,18 @@ public final class NablzzClientTest implements FabricClientGameTest {
             world.getServer().runCommand("gamerule spawn_mobs false");
             world.getServer().runCommand("time set noon");
             context.waitTicks(20);
-            pages(context);
-            stopping(context);
-            teleport(context, world);
-            context.setScreen(() -> null);
-            MineTest.run(context, world, NablzzClientTest::check);
-            new ClickTest(context, NablzzClientTest::check).run(); // last: it changes the settings
+            // CI runs the parts next to each other; without the variable everything runs here
+            String part = System.getenv().getOrDefault("NABLZZ_TEST", "");
+            if (part.isEmpty() || part.equals("pages")) {
+                pages(context);
+                stopping(context);
+                teleport(context, world);
+                context.setScreen(() -> null);
+            }
+            if (part.isEmpty() || part.equals("mine")) MineTest.run(context, world, NablzzClientTest::check);
+            // last: it changes the settings
+            if (part.isEmpty()) new ClickTest(context, NablzzClientTest::check, 0, 1).run();
+            else if (part.startsWith("click")) new ClickTest(context, NablzzClientTest::check, part.charAt(5) - '1', 3).run();
         }
         if (!problems.isEmpty()) throw new AssertionError(problems.size() + " problems:\n" + String.join("\n", problems));
     }

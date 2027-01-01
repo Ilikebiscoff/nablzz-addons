@@ -80,6 +80,12 @@ public final class FlintFeature implements Feature {
                 LOGGER.error("The flint macro failed", e);
                 M.stop("something went wrong (" + e + "), please send /nablzz report");
             }
+            try {
+                Recorder.tick(mc);
+            } catch (RuntimeException e) {
+                LOGGER.error("The mining recorder failed", e);
+                Recorder.stop("something went wrong: " + e);
+            }
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) M.boost.onActionBar(message.getString());
@@ -97,6 +103,7 @@ public final class FlintFeature implements Feature {
                 })
                 .then(ClientCommands.literal("start").executes(c -> run(this::start)))
                 .then(ClientCommands.literal("stop").executes(c -> run(this::stop)))
+                .then(ClientCommands.literal("record").executes(c -> run(Recorder::toggle)))
                 .then(ClientCommands.literal("dev").executes(c -> run(Dev::copy)))));
     }
 
@@ -263,6 +270,13 @@ public final class FlintFeature implements Feature {
         ui.toggle("Avoid trouble spots", "Remembers for a while where it got stuck.", () -> Config.pathMemory, v -> Config.pathMemory = v);
         ui.toggle("Stuck", "Warps back when it does not move. Third time: new lobby.", () -> Config.stuckOn, v -> Config.stuckOn = v);
         ui.islider("Stuck after", "Seconds without moving.", 2, 15, () -> Config.stuckSeconds, v -> Config.stuckSeconds = v, " s");
+
+        ui.tab("Record", "R");
+        ui.section("Record your mining");
+        ui.note("Saves how you mine, so the macro can learn a better order and better places to stand: your position, view direction, keys, the item you hold and the gravel near you. No names or chat. Send the file to Claude afterwards.");
+        ui.info("Status", "What the recorder is doing.", Recorder::status);
+        ui.button("Record my mining", "Press, close this menu and mine, then press again to save. Same as /flint record.", "Start / stop", false, () -> Recorder.toggle(mc));
+        ui.button("Recordings folder", "Where the files are.", "Open", false, Recorder::openFolder);
 
         ui.tab("Display", "V");
         ui.section("On the game screen");
